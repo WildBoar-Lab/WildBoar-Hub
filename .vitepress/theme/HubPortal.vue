@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
+import UsbInstall from "./UsbInstall.vue";
 import WildBoarMascot from "./WildBoarMascot.vue";
 import { mascotEvent } from "./MascotEventBus";
 import type { State } from "./MascotDialogues";
@@ -309,30 +310,34 @@ onUnmounted(() => {
         <div class="field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
       </section>
       <section
-        class="telemetry"
-        :aria-label="t('Ecosystem statistics', 'Статистика экосистемы')"
+        class="project-telemetry"
+        :aria-label="t('WildBoar Lab statistics', 'Статистика WildBoar Lab')"
       >
-        <div>
-          <strong>{{
-            entries.filter((p) => p.releases?.some((r) => !r.beta)).length
-          }}</strong><span>{{
-            t("Published projects", "Опубликовано проектов")
-          }}</span>
+        <div class="section-head">
+          <h2><a :href="url('/apps/wildboar-lab')">WildBoar Lab</a></h2>
+          <span class="muted">Flipper Zero</span>
         </div>
-        <div>
-          <strong>{{
-            entries.reduce((n, p) => n + (starCount(p) ?? 0), 0)
-          }}</strong><span>{{ t("GitHub stars", "Звёзды GitHub") }}</span>
-        </div>
-        <div>
-          <strong>{{
-            entries.reduce((n, p) => n + downloads(p), 0).toLocaleString(lang)
-          }}</strong><span>{{ t("FAP downloads", "Загрузки FAP") }}</span>
-        </div>
-        <div>
-          <strong>{{ latest?.version ?? "—" }}</strong><span>{{
-            t("Latest stable", "Последняя стабильная")
-          }}</span>
+        <div class="telemetry">
+          <div>
+            <strong>{{ starCount(lab) ?? "—" }}</strong><span>{{
+              t("GitHub stars", "Звёзды GitHub")
+            }}</span>
+          </div>
+          <div>
+            <strong>{{ downloads(lab).toLocaleString(lang) }}</strong><span>{{
+              t("FAP downloads", "Загрузки FAP")
+            }}</span>
+          </div>
+          <div>
+            <strong>{{ latest?.version ?? "—" }}</strong><span>{{
+              t("Latest stable", "Последняя стабильная")
+            }}</span>
+          </div>
+          <div>
+            <strong>{{ date(latest?.date) }}</strong><span>{{
+              t("Release date", "Дата релиза")
+            }}</span>
+          </div>
         </div>
       </section>
       <section class="section">
@@ -676,13 +681,20 @@ onUnmounted(() => {
             <p class="checksum">
               SHA-256 <code>{{ a.sha ?? t("Unavailable", "Недоступна") }}</code>
             </p>
-            <a
-              v-if="a.firmware"
-              class="primary"
-              :href="a.url"
-              @click="mascotEvent('download')"
-              >{{ t("Download FAP", "Скачать FAP") }}</a
-            >
+            <div class="actions">
+              <a
+                v-if="a.firmware"
+                class="primary"
+                :href="a.url"
+                @click="mascotEvent('download')"
+                >{{ t("Download FAP", "Скачать FAP") }}</a
+              >
+              <UsbInstall
+                v-if="a.firmware && a.api && a.sha"
+                :asset="a"
+                :ru="ru"
+              />
+            </div>
           </article>
           <p class="muted">
             {{ t("Data updated", "Данные обновлены") }}

@@ -21,6 +21,10 @@ python3 scripts/check-links.py
 
 The build is in `.vitepress/dist`. `pnpm data` reads GitHub's public API and keeps the prior snapshot when GitHub is unavailable. For automated runs, set `GITHUB_TOKEN` in the build environment to increase the API limit. The token is never included in the output.
 
+## USB installation
+
+The build fetches eligible FAP assets from GitHub Releases, checks their declared SHA-256 digests, and packages verified copies with the static site. Run `pnpm usb-assets` before testing USB installation with the development server. The installer uses Web Serial on HTTPS or localhost. It checks the firmware and API, verifies the staged transfer, and saves a backup of an existing FAP before replacing it.
+
 ## Add a project
 
 Add an entry to `data/projects.json` and run `pnpm data`. Each entry defines an approved public repository, device, categories and verified firmware/API mappings. Write its detail page in both locales and add its own screenshots and feature descriptions. The catalog lists approved projects only.

@@ -5,12 +5,13 @@
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "vitepress build",
+    "build": "node scripts/usb-assets.mjs && vitepress build",
     "preview": "vitepress preview",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "data": "node scripts/github.mjs"
+    "data": "node scripts/github.mjs",
+    "usb-assets": "node scripts/usb-assets.mjs"
   },
   "devDependencies": {
     "vitepress": "1.6.4",

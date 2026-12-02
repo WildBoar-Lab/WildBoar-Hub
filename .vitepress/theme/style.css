@@ -624,3 +624,24 @@ summary:focus-visible {
     right: 4%;
   }
 }
+
+.hero .mascot-stage {
+  aspect-ratio: auto;
+}
+.project-telemetry {
+  margin-top: 1.5rem;
+}
+.project-telemetry h2 {
+  font-size: 1.25rem;
+}
+.usb-dialog progress {
+  width: 100%;
+  accent-color: var(--wb-accent);
+}
+.usb-dialog code {
+  overflow-wrap: anywhere;
+}
+.usb-dialog button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
