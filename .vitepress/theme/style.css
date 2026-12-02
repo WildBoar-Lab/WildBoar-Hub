@@ -587,3 +587,47 @@ summary:focus-visible {
     justify-self: center;
   }
 }
+
+.hero {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 0;
+  padding-bottom: 1.25rem;
+}
+.hero .kicker,
+.hero .actions {
+  justify-content: center;
+}
+.hero .intro {
+  margin-inline: auto;
+}
+.hero .field {
+  width: min(100%, 650px);
+  min-height: 0;
+}
+.hero .mascot-stage {
+  aspect-ratio: 2.05;
+}
+.hero .boar-sprite {
+  background-image: url("/media/boar-seated-sprites.png");
+}
+.hero .speech {
+  right: 13%;
+  top: 8%;
+}
+.brand img {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  image-rendering: pixelated;
+}
+@media (max-width: 560px) {
+  .hero .mascot-stage {
+    aspect-ratio: 1.65;
+  }
+  .hero .speech {
+    top: 0;
+    right: 4%;
+  }
+}

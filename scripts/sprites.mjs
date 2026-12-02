@@ -27,6 +27,96 @@ const black = "#151311",
   ochre = "#b86421",
   orange = "#ff8c00",
   ivory = "#f5dfbe";
+function seatedBoar(state, frame, portrait = false) {
+  const blink = state === "sleeping" || frame === 3;
+  const eyeX = state === "curious" ? 0 : state === "thinking" ? -2 : 2;
+  const lift = frame === 1 ? -1 : 0;
+  const fur = [
+    [31, 21, 3],
+    [36, 15, 2],
+    [39, 12, 2],
+    [42, 15, 3],
+    [45, 10, 2],
+    [49, 13, 2],
+    [52, 15, 3],
+    [56, 16, 2],
+    [57, 20, 3],
+    [33, 25, 2],
+    [55, 25, 2],
+  ];
+  const head = [
+    poly(
+      "27,23 23,15 23,9 26,6 32,8 36,13 39,8 42,10 46,4 49,8 54,6 55,12 60,9 67,6 70,9 69,17 65,23 66,29 61,37 53,40 39,40 31,36 26,29",
+      "#121110",
+    ),
+    poly("25,10 29,10 34,16 31,21 27,17", rust),
+    poly("27,10 30,12 32,16 29,15", orange),
+    poly("60,17 65,10 68,9 66,16 63,20", ochre),
+    poly("61,16 65,11 66,11 64,16", rust),
+    poly(
+      "28,26 33,19 36,16 40,13 43,15 47,8 49,12 53,10 56,15 61,18 65,25 63,32 59,36 52,39 40,38 33,35 29,31",
+      mid,
+    ),
+    poly(
+      "31,25 35,19 39,16 42,18 46,13 49,15 53,13 59,18 60,23 54,21 49,22 43,23 38,21 34,25",
+      rust,
+    ),
+    poly("37,19 42,17 46,13 49,15 52,14 56,17 53,19 49,17 45,18 42,20", ochre),
+    poly("34,29 39,31 45,33 56,32 62,28 61,34 56,38 44,39 36,36 32,33", dark),
+    ...fur.map(([x, y, w], i) => rect(x, y, w, 1, i % 3 === 0 ? ochre : rust)),
+    rect(36, 24, 7, blink ? 1 : 3, black),
+    rect(53, 24, 7, blink ? 1 : 3, black),
+    ...(!blink
+      ? [rect(38 + eyeX, 24, 2, 2, ivory), rect(55 + eyeX, 24, 2, 2, ivory)]
+      : []),
+    poly("38,30 43,27 52,27 57,29 58,33 54,36 43,36 39,34", dark),
+    poly("40,30 45,28 52,28 56,30 55,33 52,35 44,35 41,33", ochre),
+    rect(44, 29, 8, 1, "#d98739"),
+    rect(43, 31, 3, 2, black),
+    rect(51, 31, 3, 2, black),
+    poly("39,35 36,33 35,30 34,30 33,33 36,37 40,38 43,36", ivory),
+    poly("55,35 59,33 60,30 61,30 61,34 58,38 54,38 52,36", ivory),
+    rect(45, 37, 7, 1, state === "happy" ? ochre : mid),
+  ].join("");
+  if (portrait) return head;
+  return [
+    rect(24, 49, 45, 1, "#563821"),
+    rect(32, 50, 31, 1, "#33251a"),
+    poly(
+      `30,36 27,41 27,46 30,49 64,49 68,46 67,41 64,36 59,${30 + lift} 35,${30 + lift}`,
+      black,
+    ),
+    poly("30,42 34,36 44,34 53,34 60,37 65,42 64,47 58,48 35,48 30,46", mid),
+    poly("38,40 41,38 53,38 57,42 57,47 39,47", rust),
+    poly("31,45 35,42 42,43 43,47 41,49 32,49 30,47", dark),
+    poly("52,47 54,43 61,42 65,45 65,47 62,49 53,49", dark),
+    rect(34, 46, 5, 1, ochre),
+    rect(56, 46, 5, 1, ochre),
+    head,
+    ...(state === "radio"
+      ? [
+          rect(69, 31, 1, 9, ochre),
+          rect(66, 37, 9, 10, black),
+          rect(68, 39, 5, 3, orange),
+          rect(68, 44, 5, 1, ivory),
+        ]
+      : []),
+    ...(state === "coding"
+      ? [
+          rect(68, 35, 14, 10, black),
+          rect(70, 37, 10, 6, mid),
+          rect(72, 39, 4 + (frame % 2), 1, orange),
+        ]
+      : []),
+    ...(state === "sleeping"
+      ? [
+          rect(69 + frame, 14 - frame, 4, 1, ochre),
+          rect(71 + frame, 15 - frame, 1, 2, ochre),
+          rect(69 + frame, 17 - frame, 4, 1, ochre),
+        ]
+      : []),
+  ].join("");
+}
 function boar(state, frame) {
   const sleep = state === "sleeping";
   const lift = frame === 1 ? 1 : 0;
@@ -175,46 +265,39 @@ function boar(state, frame) {
 const frames = states.flatMap((state) =>
   Array.from({ length: 4 }, (_, i) => boar(state, i)),
 );
-const sheet = frames
-  .map(
-    (frame, i) =>
-      `<g transform="translate(${(i % 8) * 92} ${Math.floor(i / 8) * 54})">${frame}</g>`,
-  )
-  .join("");
+const seatedFrames = states.flatMap((state) =>
+  Array.from({ length: 4 }, (_, i) => seatedBoar(state, i)),
+);
+const sheet = (frames) =>
+  frames
+    .map(
+      (frame, i) =>
+        `<g transform="translate(${(i % 8) * 92} ${Math.floor(i / 8) * 54})">${frame}</g>`,
+    )
+    .join("");
 const svg = (width, height, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${body}</svg>\n`;
-await writeFile(new URL("boar-sprites.svg", out), svg(736, 432, sheet));
-await writeFile(new URL("boar.svg", out), svg(92, 54, frames[0]));
+await writeFile(new URL("boar-sprites.svg", out), svg(736, 432, sheet(frames)));
+await writeFile(
+  new URL("boar-seated-sprites.svg", out),
+  svg(736, 432, sheet(seatedFrames)),
+);
+await writeFile(new URL("boar.svg", out), svg(92, 54, seatedFrames[0]));
 await writeFile(
   new URL("social.svg", out),
   svg(
     1200,
     630,
-    `<rect width="1200" height="630" fill="#0d0d0d"/><path d="M80 100h1040M80 530h1040" stroke="#ff8c00" stroke-width="4"/><g transform="translate(640 160) scale(5)">${frames[0]}</g><text x="80" y="310" fill="#f2f2f2" font-size="80" font-weight="bold" font-family="monospace">WildBoar</text><text x="85" y="380" fill="#ff8c00" font-size="36" font-family="monospace">Born to explore.</text></text>`.replace(
+    `<rect width="1200" height="630" fill="#0d0d0d"/><path d="M80 100h1040M80 530h1040" stroke="#ff8c00" stroke-width="4"/><g transform="translate(640 160) scale(5)">${seatedFrames[0]}</g><text x="80" y="310" fill="#f2f2f2" font-size="80" font-weight="bold" font-family="monospace">WildBoar</text><text x="85" y="380" fill="#ff8c00" font-size="36" font-family="monospace">Born to explore.</text></text>`.replace(
       "</text></text>",
       "</text>",
     ),
   ),
 );
 
-const emblem = [
-  rect(0, 0, 32, 32, "#171717"),
-  poly(
-    "2,19 4,13 8,10 9,6 12,8 14,4 16,7 19,4 21,8 25,5 26,12 29,16 31,17 30,22 26,24 24,27 18,27 15,24 10,25 6,23",
-    black,
-  ),
-  poly(
-    "4,19 7,13 12,11 15,8 20,11 24,9 24,14 28,17 29,18 29,21 25,23 23,25 19,25 15,22 11,24 7,22",
-    mid,
-  ),
-  poly("6,18 9,13 13,12 16,9 19,11 17,13 13,13 10,16 8,17", orange),
-  poly("19,16 22,11 24,8 24,13 22,16", ochre),
-  poly("17,18 20,16 24,16 26,18 29,19 28,21 24,21 21,19", rust),
-  rect(21, 17, 3, 2, black),
-  rect(22, 17, 1, 1, orange),
-  rect(28, 19, 1, 1, black),
-  poly("23,24 26,23 28,20 29,20 28,23 26,25 23,26 21,25", ivory),
-  rect(11, 18, 4, 1, ochre),
-  rect(8, 20, 3, 1, rust),
-].join("");
-await writeFile(new URL("hub-emblem.svg", out), svg(32, 32, emblem));
+const emblem =
+  rect(0, 0, 48, 48, "#1c1713") +
+  poly("1,9 9,1 39,1 47,9 47,39 39,47 9,47 1,39", "#492d18") +
+  poly("3,10 10,3 38,3 45,10 45,38 38,45 10,45 3,38", "#191512") +
+  `<g transform="translate(-17 5) scale(.88)">${seatedBoar("curious", 0, true)}</g>`;
+await writeFile(new URL("hub-emblem.svg", out), svg(48, 48, emblem));
