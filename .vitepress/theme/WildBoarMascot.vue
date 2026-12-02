@@ -19,7 +19,10 @@ let interval = 0,
   last = 0,
   activity = 0,
   taps = 0,
-  expire = 0;
+  expire = 0,
+  nextAction = 0,
+  animationTick = 0;
+const idleActivities = ["curious", "thinking", "radio", "coding"] as const;
 const states = Object.keys(dialogues);
 const sprite = computed(() => {
   const index =
@@ -85,6 +88,7 @@ onMounted(() => {
     /* Defaults remain available. */
   }
   activity = Date.now();
+  nextAction = activity + 4000;
   observer = new IntersectionObserver(([entry]) => {
     visible.value = entry.isIntersecting;
   });
@@ -102,18 +106,29 @@ onMounted(() => {
     const now = Date.now();
     if (now - activity > (new Date().getHours() < 6 ? 20000 : 55000))
       react("sleeping", false, 1500);
-    else if (now - last > 15000 && Math.random() < 0.013)
-      react(
-        machine.resting === "idle"
-          ? (["thinking", "coding", "idle"] as const)[
-              Math.floor(Math.random() * 3)
-            ]
-          : machine.resting,
-      );
+    else if (
+      now >= nextAction &&
+      machine.resting === "idle" &&
+      machine.tick(now) === "idle"
+    ) {
+      const next =
+        idleActivities[Math.floor(Math.random() * idleActivities.length)];
+      react(next, now - last > 14000 && Math.random() < 0.4, 3100);
+      nextAction = now + 7500 + Math.random() * 6000;
+    }
     state.value = machine.tick(now);
     if (now > expire) phrase.value = "";
-    if (options.value.motion && !reduced.value)
-      frame.value = (frame.value + 1) % 4;
+    if (options.value.motion && !reduced.value) {
+      animationTick = (animationTick + 1) % 24;
+      frame.value =
+        state.value === "idle"
+          ? animationTick === 22
+            ? 3
+            : animationTick % 8 < 4
+              ? 0
+              : 1
+          : animationTick % 4;
+    }
   }, 230);
 });
 onUnmounted(() => {

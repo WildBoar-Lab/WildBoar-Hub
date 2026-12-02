@@ -35,6 +35,7 @@ function boar(state, frame) {
     ? frame % 2
     : 0;
   const blink = sleep || frame === 3;
+  const glance = state === "curious" && frame !== 3;
   return [
     rect(9, 47, 64, 1, "#6c4a31"),
     rect(16, 48, 49, 1, "#39291c"),
@@ -60,8 +61,14 @@ function boar(state, frame) {
     poly(`58,23 60,${18 - ear} 62,${17 - ear} 62,22 60,25`, ochre),
     poly("58,28 64,26 68,29 71,31 77,33 76,35 70,35 64,32 60,32", rust),
     poly("62,28 66,27 69,29 67,30 63,30", ochre),
-    rect(64, 30, 4, blink ? 1 : 2, black),
-    ...(!blink ? [rect(66, 30, 1, 1, orange), rect(66, 31, 1, 1, ivory)] : []),
+    rect(64, 30, glance ? 5 : 4, blink ? 1 : 2, black),
+    ...(!blink
+      ? [
+          rect(glance ? 65 : 66, 30, 1, 1, orange),
+          rect(glance ? 65 : 66, 31, 1, 1, ivory),
+        ]
+      : []),
+    ...(glance ? [rect(72, 30, 2, 1, dark), rect(73, 30, 1, 1, ochre)] : []),
     rect(77, 32, 3, 1, ochre),
     rect(77, 33, 3, 2, black),
     poly("67,39 71,39 76,36 77,34 78,34 77,38 74,41 69,42", ivory),
@@ -189,3 +196,25 @@ await writeFile(
     ),
   ),
 );
+
+const emblem = [
+  rect(0, 0, 32, 32, "#171717"),
+  poly(
+    "2,19 4,13 8,10 9,6 12,8 14,4 16,7 19,4 21,8 25,5 26,12 29,16 31,17 30,22 26,24 24,27 18,27 15,24 10,25 6,23",
+    black,
+  ),
+  poly(
+    "4,19 7,13 12,11 15,8 20,11 24,9 24,14 28,17 29,18 29,21 25,23 23,25 19,25 15,22 11,24 7,22",
+    mid,
+  ),
+  poly("6,18 9,13 13,12 16,9 19,11 17,13 13,13 10,16 8,17", orange),
+  poly("19,16 22,11 24,8 24,13 22,16", ochre),
+  poly("17,18 20,16 24,16 26,18 29,19 28,21 24,21 21,19", rust),
+  rect(21, 17, 3, 2, black),
+  rect(22, 17, 1, 1, orange),
+  rect(28, 19, 1, 1, black),
+  poly("23,24 26,23 28,20 29,20 28,23 26,25 23,26 21,25", ivory),
+  rect(11, 18, 4, 1, ochre),
+  rect(8, 20, 3, 1, rust),
+].join("");
+await writeFile(new URL("hub-emblem.svg", out), svg(32, 32, emblem));

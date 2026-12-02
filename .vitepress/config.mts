@@ -22,7 +22,7 @@ export default defineConfig({
   appearance: "dark",
   sitemap: { hostname: origin },
   head: [
-    ["link", { rel: "icon", href: "/media/mark.png" }],
+    ["link", { rel: "icon", href: "/media/hub-emblem.svg" }],
     ["meta", { property: "og:site_name", content: "WildBoar Hub" }],
     ["meta", { property: "og:image", content: origin + "/media/social.png" }],
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
@@ -108,6 +108,6 @@ export default defineConfig({
         },
       },
     },
-    logo: "/media/mark.png",
+    logo: "/media/hub-emblem.svg",
   },
 });
