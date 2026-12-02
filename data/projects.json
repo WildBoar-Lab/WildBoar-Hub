@@ -24,6 +24,35 @@
     "description": {
       "en": "Electronics and receive-only Sub-GHz tools.",
       "ru": "Инструменты электроники и приёма Sub-GHz."
+    },
+    "docs": {
+      "ref": "main",
+      "pages": [
+        {
+          "id": "readme",
+          "path": "README.md",
+          "title": "Project README",
+          "ru": "README проекта"
+        },
+        {
+          "id": "changelog",
+          "path": "CHANGELOG.md",
+          "title": "Changelog",
+          "ru": "История версий"
+        },
+        {
+          "id": "catalog-notes",
+          "path": "docs/catalog-description.md",
+          "title": "Catalog notes",
+          "ru": "Описание для каталога"
+        },
+        {
+          "id": "catalog-changelog",
+          "path": "docs/catalog-changelog.md",
+          "title": "Catalog changelog",
+          "ru": "История версий для каталога"
+        }
+      ]
     }
   }
 ]

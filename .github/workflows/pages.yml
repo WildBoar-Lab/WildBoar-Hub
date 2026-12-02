@@ -32,7 +32,9 @@ jobs:
       - name: Restore last GitHub snapshot
         uses: actions/cache/restore@v4
         with:
-          path: data/catalog.json
+          path: |
+            data/catalog.json
+            data/project-docs.json
           key: catalog-${{ github.run_id }}
           restore-keys: catalog-
         if: github.event_name != 'pull_request'
@@ -44,7 +46,9 @@ jobs:
       - run: python3 scripts/check-links.py
       - uses: actions/cache/save@v4
         with:
-          path: data/catalog.json
+          path: |
+            data/catalog.json
+            data/project-docs.json
           key: catalog-${{ github.run_id }}
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3

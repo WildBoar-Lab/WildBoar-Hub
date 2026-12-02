@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import projects from "../data/projects.json";
 const origin = "https://wildboar-lab.github.io";
 const docs = (ru: boolean) =>
   [
@@ -7,13 +8,29 @@ const docs = (ru: boolean) =>
     ["compatibility", "Firmware compatibility", "Совместимость"],
     ["modules", "Module guides", "Модули"],
     ["troubleshooting", "Troubleshooting & FAQ", "Ошибки и вопросы"],
-    ["changelog", "Changelog", "История версий"],
     ["development", "Development & contributing", "Разработка и вклад"],
     ["wildboar-os", "WildBoar OS", "WildBoar OS"],
   ].map(([id, en, local]) => ({
     text: ru ? local : en,
     link: (ru ? "/ru" : "") + "/docs/" + id,
   }));
+const sidebar = (ru: boolean) => {
+  const prefix = ru ? "/ru" : "";
+  return {
+    [prefix + "/docs/"]: [
+      { text: ru ? "Руководства портала" : "Hub guides", items: docs(ru) },
+      ...projects
+        .filter((project) => project.docs)
+        .map((project) => ({
+          text: project.name,
+          items: project.docs.pages.map((page) => ({
+            text: ru ? page.ru : page.title,
+            link: prefix + "/docs/projects/" + project.id + "/" + page.id,
+          })),
+        })),
+    ],
+  };
+};
 export default defineConfig({
   title: "WildBoar Hub",
   description: "Open-source engineering tools for Flipper devices.",
@@ -60,7 +77,7 @@ export default defineConfig({
       label: "English",
       lang: "en",
       themeConfig: {
-        sidebar: { "/docs/": docs(false) },
+        sidebar: sidebar(false),
         nav: [
           { text: "Apps", link: "/apps/" },
           { text: "WildBoar OS", link: "/wildboar-os" },
@@ -72,7 +89,7 @@ export default defineConfig({
       lang: "ru",
       description: "Открытые инженерные инструменты для устройств Flipper.",
       themeConfig: {
-        sidebar: { "/ru/docs/": docs(true) },
+        sidebar: sidebar(true),
         nav: [
           { text: "Каталог", link: "/ru/apps/" },
           { text: "WildBoar OS", link: "/ru/wildboar-os" },

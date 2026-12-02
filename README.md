@@ -29,6 +29,10 @@ The build fetches eligible FAP assets from GitHub Releases, checks their declare
 
 Add an entry to `data/projects.json` and run `pnpm data`. Each entry defines an approved public repository, device, categories and verified firmware/API mappings. Write its detail page in both locales and add its own screenshots and feature descriptions. The catalog lists approved projects only.
 
+## Project documentation
+
+Configure the source branch and Markdown files under `docs` in `data/projects.json`. The Pages workflow refreshes release data and project documents with `pnpm data`. Run `pnpm docs:sync` locally to refresh documents only. Builds render the saved source snapshot into both locales and link non-mirrored files back to GitHub. Russian navigation identifies upstream documents written in English. Additional Hub guides document portal-specific flows.
+
 ## Publish
 
 Use the organization repository `WildBoar-Lab/wildboar-lab.github.io`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow builds on updates to `main`, refreshes release data daily and accepts manual runs. Another repository can dispatch a `wildboar-release` event with a credential having Contents write access to the hub repository.

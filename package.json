@@ -4,24 +4,26 @@
   "type": "module",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "dev": "vitepress dev",
-    "build": "node scripts/usb-assets.mjs && vitepress build",
+    "dev": "node scripts/project-docs.mjs && vitepress dev",
+    "build": "node scripts/project-docs.mjs && node scripts/usb-assets.mjs && vitepress build",
     "preview": "vitepress preview",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "data": "node scripts/github.mjs",
-    "usb-assets": "node scripts/usb-assets.mjs"
+    "data": "node scripts/github.mjs && node scripts/project-docs.mjs --sync",
+    "usb-assets": "node scripts/usb-assets.mjs",
+    "docs:sync": "node scripts/project-docs.mjs --sync"
   },
   "devDependencies": {
-    "vitepress": "1.6.4",
-    "vue": "^3.5.0",
-    "typescript": "~5.7.3",
-    "vue-tsc": "^2.2.0",
+    "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
     "eslint-plugin-vue": "^10.0.0",
-    "typescript-eslint": "^8.0.0",
+    "markdown-it": "^14",
     "prettier": "^3.0.0",
-    "@types/node": "^22.0.0"
+    "typescript": "~5.7.3",
+    "typescript-eslint": "^8.0.0",
+    "vitepress": "1.6.4",
+    "vue": "^3.5.0",
+    "vue-tsc": "^2.2.0"
   }
 }

@@ -717,9 +717,12 @@ onUnmounted(() => {
             </article>
           </div>
           <div class="actions">
+            <a :href="url('/docs/projects/wildboar-lab/readme')">{{
+              t("Project README", "README проекта")
+            }}</a>
             <a :href="url('/docs/modules')">{{
               t("Module guides", "Руководства по модулям")
-            }}</a><a :href="url('/docs/changelog')">{{
+            }}</a><a :href="url('/docs/projects/wildboar-lab/changelog')">{{
               t("Changelog", "История версий")
             }}</a>
           </div>
