@@ -73,15 +73,39 @@ function render(source, context) {
     .replaceAll("{{", "&#123;&#123;");
 }
 
-async function readDocument(project, page, ref) {
+async function resolveRef(project, ref) {
+  if (!sync) return ref;
+  try {
+    const token = process.env.GITHUB_TOKEN;
+    const response = await fetch(
+      `https://api.github.com/repos/${project.repo}/commits/${encodeURIComponent(ref)}`,
+      {
+        signal: AbortSignal.timeout(10_000),
+        headers: token ? { Authorization: "Bearer " + token } : {},
+      },
+    );
+    if (response.ok) {
+      const { sha } = await response.json();
+      if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+    }
+  } catch {
+    // Branch URLs still allow the saved document fallback.
+  }
+  return ref;
+}
+
+async function readDocument(project, page, ref, revision) {
   const key = project.repo + "/" + ref + "/" + page.path;
   const cached = previous[key];
   if (!sync && cached) return cached;
   try {
-    const response = await fetch(`https://raw.githubusercontent.com/${key}`, {
-      signal: AbortSignal.timeout(10_000),
-      headers: cached?.etag ? { "If-None-Match": cached.etag } : {},
-    });
+    const response = await fetch(
+      `https://raw.githubusercontent.com/${project.repo}/${revision}/${page.path}`,
+      {
+        signal: AbortSignal.timeout(10_000),
+        headers: cached?.etag ? { "If-None-Match": cached.etag } : {},
+      },
+    );
     if (response.status === 304 && cached) return cached;
     if (!response.ok) throw new Error("HTTP " + response.status);
     return {
@@ -97,8 +121,9 @@ async function readDocument(project, page, ref) {
 
 for (const project of projects.filter((project) => project.docs)) {
   const { ref, pages } = project.docs;
+  const revision = await resolveRef(project, ref);
   const documents = await Promise.all(
-    pages.map((page) => readDocument(project, page, ref)),
+    pages.map((page) => readDocument(project, page, ref, revision)),
   );
   for (const [index, page] of pages.entries()) {
     const doc = documents[index];
