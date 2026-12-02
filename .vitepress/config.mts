@@ -39,7 +39,21 @@ export default defineConfig({
   cleanUrls: true,
   srcExclude: ["README.md"],
   appearance: "dark",
-  sitemap: { hostname: origin },
+  sitemap: {
+    hostname: origin,
+    transformItems: (items) =>
+      items.map((item) => ({
+        ...item,
+        url: base + item.url.replace(/^\//, ""),
+        links: item.links?.map((link) => ({
+          ...link,
+          url: new URL(
+            base + new URL(link.url, origin).pathname.replace(/^\//, ""),
+            origin,
+          ).href,
+        })),
+      })),
+  },
   head: [
     [
       "link",
