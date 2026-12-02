@@ -1,0 +1,34 @@
+# WildBoar Hub
+
+The English and Russian home of the independent WildBoar ecosystem. The portal includes the WildBoar Lab catalog, matching firmware downloads, module documentation and the WildBoar OS concept.
+
+## Run locally
+
+Use Node 20 or later and pnpm 9.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+```sh
+pnpm data
+pnpm typecheck
+pnpm lint
+pnpm build
+python3 scripts/check-links.py
+```
+
+The build is in `.vitepress/dist`. `pnpm data` reads GitHub's public API and keeps the prior snapshot when GitHub is unavailable. For automated runs, set `GITHUB_TOKEN` in the build environment to increase the API limit. The token is never included in the output.
+
+## Add a project
+
+Add an entry to `data/projects.json` and run `pnpm data`. Each entry defines an approved public repository, device, categories and verified firmware/API mappings. Write its detail page in both locales and add its own screenshots and feature descriptions. The catalog lists approved projects only.
+
+## Publish
+
+Use the organization repository `WildBoar-Lab/wildboar-lab.github.io`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow builds on updates to `main`, refreshes release data daily and accepts manual runs. Another repository can dispatch a `wildboar-release` event with a credential having Contents write access to the hub repository.
+
+## Art and license
+
+Mascot sources are in `scripts/sprites.mjs`. Run `node scripts/sprites.mjs` and rasterize the sprite sheet and social preview with `rsvg-convert`. The site is independent of Flipper Devices. Portal source is available under the MIT license.

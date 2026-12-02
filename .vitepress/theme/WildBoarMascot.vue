@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { dialogues, type State } from "./MascotDialogues";
+import { MascotStateMachine } from "./MascotStateMachine";
+import { mascotBus } from "./MascotEventBus";
+import SpeechBubble from "./SpeechBubble.vue";
+const props = defineProps<{ mode: State; ru: boolean }>();
+const machine = new MascotStateMachine(props.mode);
+const state = ref<State>(props.mode);
+const phrase = ref("");
+const stage = ref<HTMLElement>();
+const visible = ref(true);
+const active = ref(true);
+const options = ref({ mascot: true, speech: true, motion: true });
+const reduced = ref(false);
+const frame = ref(0);
+let interval = 0,
+  observer: IntersectionObserver | undefined,
+  last = 0,
+  activity = 0,
+  taps = 0,
+  expire = 0;
+const states = Object.keys(dialogues);
+const sprite = computed(() => {
+  const index =
+    states.indexOf(state.value) * 4 +
+    (options.value.motion && !reduced.value ? frame.value : 0);
+  return (
+    ((index % 8) / 7) * 100 + "% " + (Math.floor(index / 8) / 7) * 100 + "%"
+  );
+});
+watch(
+  () => props.mode,
+  (mode) => {
+    machine.reset(mode);
+    state.value = mode;
+    phrase.value = "";
+  },
+);
+watch(
+  options,
+  (value) => {
+    try {
+      localStorage.setItem("wb-mascot", JSON.stringify(value));
+    } catch {
+      /* Optional persistence. */
+    }
+  },
+  { deep: true },
+);
+function react(next: State, speak = true, duration = 3600) {
+  if (!machine.receive(next, Date.now(), duration)) return;
+  state.value = next;
+  if (speak && Date.now() - last > 2500) {
+    const lines = dialogues[next][props.ru ? 1 : 0];
+    phrase.value = lines[Math.floor(Math.random() * lines.length)];
+    last = Date.now();
+    expire = last + 3400;
+  }
+}
+function interact() {
+  taps++;
+  react(taps % 7 === 0 ? "update" : "happy");
+}
+const event = (e: Event) => react((e as CustomEvent<State>).detail);
+function wake() {
+  activity = Date.now();
+  if (state.value === "sleeping") react("wake");
+}
+const media = () => matchMedia("(prefers-reduced-motion: reduce)");
+let preference: MediaQueryList | undefined;
+function motion() {
+  reduced.value = preference?.matches ?? false;
+}
+function visibility() {
+  active.value = !document.hidden;
+}
+onMounted(() => {
+  try {
+    Object.assign(
+      options.value,
+      JSON.parse(localStorage.getItem("wb-mascot") ?? "{}"),
+    );
+  } catch {
+    /* Defaults remain available. */
+  }
+  activity = Date.now();
+  observer = new IntersectionObserver(([entry]) => {
+    visible.value = entry.isIntersecting;
+  });
+  if (stage.value) observer.observe(stage.value);
+  preference = media();
+  motion();
+  preference.addEventListener("change", motion);
+  document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("pointerdown", wake);
+  document.addEventListener("keydown", wake);
+  document.addEventListener("scroll", wake, { passive: true });
+  mascotBus.addEventListener("state", event);
+  interval = window.setInterval(() => {
+    if (!active.value || !visible.value || !options.value.mascot) return;
+    const now = Date.now();
+    if (now - activity > (new Date().getHours() < 6 ? 20000 : 55000))
+      react("sleeping", false, 1500);
+    else if (now - last > 15000 && Math.random() < 0.013)
+      react(
+        machine.resting === "idle"
+          ? (["thinking", "coding", "idle"] as const)[
+              Math.floor(Math.random() * 3)
+            ]
+          : machine.resting,
+      );
+    state.value = machine.tick(now);
+    if (now > expire) phrase.value = "";
+    if (options.value.motion && !reduced.value)
+      frame.value = (frame.value + 1) % 4;
+  }, 230);
+});
+onUnmounted(() => {
+  clearInterval(interval);
+  observer?.disconnect();
+  preference?.removeEventListener("change", motion);
+  document.removeEventListener("visibilitychange", visibility);
+  document.removeEventListener("pointerdown", wake);
+  document.removeEventListener("keydown", wake);
+  document.removeEventListener("scroll", wake);
+  mascotBus.removeEventListener("state", event);
+});
+</script>
+<template>
+  <div ref="stage" class="mascot-stage">
+    <button
+      v-if="options.mascot"
+      class="mascot-trigger"
+      :aria-label="ru ? 'Поприветствовать кабана' : 'Greet the boar'"
+      @click="interact"
+      @pointerenter="react('curious', false)"
+    >
+      <span class="boar-sprite" :style="{ backgroundPosition: sprite }" />
+    </button>
+    <SpeechBubble
+      v-if="options.mascot && options.speech && phrase"
+      :phrase="phrase"
+    />
+    <details class="mascot-options">
+      <summary>{{ ru ? "Маскот" : "Mascot" }}</summary>
+      <label
+        ><input v-model="options.mascot" type="checkbox" />
+        {{ ru ? "Персонаж" : "Character" }}</label
+      >
+      <label
+        ><input v-model="options.speech" type="checkbox" />
+        {{ ru ? "Реплики" : "Dialogue" }}</label
+      >
+      <label
+        ><input v-model="options.motion" type="checkbox" />
+        {{ ru ? "Анимации" : "Animation" }}</label
+      >
+    </details>
+  </div>
+</template>

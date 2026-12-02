@@ -1,0 +1,29 @@
+[
+  {
+    "id": "wildboar-lab",
+    "repo": "WildBoar-Lab/WildBoar-Lab",
+    "name": "WildBoar Lab",
+    "device": "Flipper Zero",
+    "status": "Stable",
+    "categories": ["Electronics", "Radio & RF", "Utilities"],
+    "api": {
+      "1.5.1": "88.2",
+      "012": "87.1"
+    },
+    "icon": "/media/mark.png",
+    "screens": [
+      {
+        "label": "BoarCalc",
+        "src": "/media/wildboar-lab-calc.png"
+      },
+      {
+        "label": "BoarScan",
+        "src": "/media/wildboar-lab-scan.png"
+      }
+    ],
+    "description": {
+      "en": "Electronics and receive-only Sub-GHz tools.",
+      "ru": "Инструменты электроники и приёма Sub-GHz."
+    }
+  }
+]

@@ -1,0 +1,68 @@
+name: WildBoar Hub
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "32 4 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [wildboar-release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Restore last GitHub snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: data/catalog.json
+          key: catalog-${{ github.run_id }}
+          restore-keys: catalog-
+        if: github.event_name != 'pull_request'
+      - run: pnpm data
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm build
+      - run: python3 scripts/check-links.py
+      - uses: actions/cache/save@v4
+        with:
+          path: data/catalog.json
+          key: catalog-${{ github.run_id }}
+        if: github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: .vitepress/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
+        id: pages

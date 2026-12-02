@@ -1,0 +1,795 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useData, useRoute, withBase } from "vitepress";
+import WildBoarMascot from "./WildBoarMascot.vue";
+import { mascotEvent } from "./MascotEventBus";
+import type { State } from "./MascotDialogues";
+import seed from "../../data/catalog.json";
+import projects from "../../data/projects.json";
+const { lang, frontmatter } = useData();
+const route = useRoute();
+const ru = computed(() => lang.value === "ru" || route.path.startsWith("/ru/"));
+const t = (en: string, local: string) => (ru.value ? local : en);
+const url = (path: string) => withBase((ru.value ? "/ru" : "") + path);
+const kind = computed(() =>
+  route.path.endsWith("404.html")
+    ? "missing"
+    : frontmatter.value.portal || "missing",
+);
+const mode = computed<State>(
+  () =>
+    (
+      ({
+        home: "idle",
+        catalog: "curious",
+        lab: "radio",
+        os: "root",
+        missing: "searching",
+      }) as Record<string, State>
+    )[kind.value] || "reading",
+);
+const org = "https://github.com/WildBoar-Lab";
+const snapshot = seed;
+const starRefresh = ref<Record<string, number>>({});
+const refreshAt = ref<string>();
+const refreshing = ref(false);
+const refreshFailed = ref(false);
+const cacheKey = "wb-github-stars";
+const starCount = (p: { id: string; stars?: number }) =>
+  starRefresh.value[p.id] ?? p.stars;
+async function refreshStatistics() {
+  if (refreshing.value || refreshAt.value || refreshFailed.value) return;
+  refreshing.value = true;
+  refreshFailed.value = false;
+  try {
+    const data = await Promise.all(
+      projects.map(async (p) => {
+        const response = await fetch("https://api.github.com/repos/" + p.repo, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) throw new Error("GitHub HTTP " + response.status);
+        const item = await response.json();
+        if (!Number.isInteger(item.stargazers_count))
+          throw new Error("Unexpected repository metadata");
+        return [p.id, item.stargazers_count];
+      }),
+    );
+    starRefresh.value = Object.fromEntries(data);
+    refreshAt.value = new Date().toISOString();
+    try {
+      sessionStorage.setItem(
+        cacheKey,
+        JSON.stringify({ stars: starRefresh.value, at: refreshAt.value }),
+      );
+    } catch {
+      /* Cache is optional. */
+    }
+  } catch {
+    refreshFailed.value = true;
+    mascotEvent(navigator.onLine ? "error" : "offline");
+  } finally {
+    refreshing.value = false;
+  }
+}
+const entries = projects.map((p) => ({
+  ...p,
+  ...snapshot.projects.find((x) => x.id === p.id),
+  url: "https://github.com/" + p.repo,
+}));
+const lab = entries.find((p) => p.id === "wildboar-lab")!;
+const releases = lab.releases ?? [];
+const latest = releases.find((r) => !r.beta);
+const chosen = ref(latest?.version ?? releases[0]?.version ?? "");
+const firmware = ref("official");
+const release = computed(() =>
+  releases.find((r) => r.version === chosen.value),
+);
+const assets = computed(
+  () =>
+    release.value?.assets.filter(
+      (a) => (a.firmware ?? "other") === firmware.value,
+    ) ?? [],
+);
+watch(chosen, () => {
+  const first = release.value?.assets[0];
+  if (!assets.value.length && first) firmware.value = first.firmware ?? "other";
+});
+const query = ref(""),
+  device = ref(""),
+  category = ref(""),
+  status = ref(""),
+  order = ref("new");
+const categories = [
+  "Electronics",
+  "Radio & RF",
+  "Utilities",
+  "Developer Tools",
+  "System",
+  "Firmware",
+  "Experimental",
+];
+const categoryNames = [
+  "Электроника",
+  "Радио и RF",
+  "Утилиты",
+  "Инструменты разработки",
+  "Система",
+  "Прошивки",
+  "Эксперименты",
+];
+const statuses = ["Stable", "Beta", "Experimental", "In development"];
+const statusNames = ["Стабильная", "Бета", "Экспериментальная", "В разработке"];
+const localized = (set: string[], translations: string[], value: string) =>
+  ru.value ? (translations[set.indexOf(value)] ?? value) : value;
+const downloads = (p: typeof lab) =>
+  (p.releases ?? []).reduce(
+    (n, r) => n + r.assets.reduce((m, a) => m + a.downloads, 0),
+    0,
+  );
+const date = (value: string | null | undefined) =>
+  value
+    ? new Intl.DateTimeFormat(ru.value ? "ru" : "en", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(new Date(value))
+    : "—";
+const catalog = computed(() =>
+  entries
+    .filter(
+      (p) =>
+        [
+          p.name,
+          p.device,
+          ...p.categories,
+          ...p.categories.map((c) => localized(categories, categoryNames, c)),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.value.trim().toLowerCase()) &&
+        (!device.value || p.device === device.value) &&
+        (!category.value || p.categories.includes(category.value)) &&
+        (!status.value || p.status === status.value),
+    )
+    .sort((a, b) =>
+      order.value === "downloads"
+        ? downloads(b) - downloads(a)
+        : order.value === "name"
+          ? a.name.localeCompare(b.name)
+          : (b.releases?.[0]?.date ?? "").localeCompare(
+              a.releases?.[0]?.date ?? "",
+            ),
+    ),
+);
+const modules = [
+  [
+    "BoarCalc",
+    "Engineering calculations and unit conversions",
+    "Инженерные расчёты и преобразование единиц",
+  ],
+  [
+    "BoarRF",
+    "Sub-GHz tuning, RSSI tone and demodulated OOK pulses",
+    "Настройка Sub-GHz, сигнал RSSI и демодулированные импульсы OOK",
+  ],
+  [
+    "BoarScan",
+    "Scan presets, favorites or a hardware band",
+    "Сканирование пресетов, избранного или аппаратного диапазона",
+  ],
+  [
+    "BoarLog",
+    "Manual and automatic RSSI records on microSD",
+    "Ручная и автоматическая запись RSSI на microSD",
+  ],
+  [
+    "BoarMemory",
+    "Recall up to eight channels with bandwidth settings",
+    "Хранение до восьми каналов с настройками полосы",
+  ],
+  [
+    "BoarBook",
+    "Electronics formulas and Sub-GHz notes",
+    "Формулы электроники и заметки по Sub-GHz",
+  ],
+  [
+    "BoarGPIO",
+    "DC voltage measurement on ADC-capable pins",
+    "Измерение постоянного напряжения на выводах АЦП",
+  ],
+];
+const terminal = ref<HTMLDialogElement>(),
+  command = ref(""),
+  output = ref("");
+const konami = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+];
+let index = 0;
+function keyboard(e: KeyboardEvent) {
+  if (
+    (e.target as HTMLElement | null)?.closest(
+      "input, textarea, select, [contenteditable]",
+    )
+  )
+    return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  index = key === konami[index] ? index + 1 : Number(key === konami[0]);
+  if (index === konami.length) {
+    index = 0;
+    mascotEvent("update");
+    terminal.value?.showModal();
+  }
+}
+function run() {
+  const commands: Record<string, string> = {
+    help: "help · about · whoami · oink",
+    about: "WildBoar Hub · Born to explore",
+    whoami: t("Explorer", "Исследователь"),
+    oink: t("Oink!", "Хрю!"),
+  };
+  output.value = Object.hasOwn(commands, command.value.trim())
+    ? commands[command.value.trim()]
+    : t("Unknown command. Try help.", "Неизвестная команда. Введи help.");
+  command.value = "";
+}
+function offline() {
+  mascotEvent("offline");
+}
+function releaseCheck() {
+  try {
+    const previous = localStorage.getItem("wb-last-release");
+    if (previous && latest && previous !== latest.version)
+      requestAnimationFrame(() => mascotEvent("update"));
+    if (latest) localStorage.setItem("wb-last-release", latest.version);
+  } catch {
+    /* Storage may be disabled. */
+  }
+}
+onMounted(() => {
+  window.addEventListener("keydown", keyboard);
+  window.addEventListener("offline", offline);
+  releaseCheck();
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? "null");
+    if (cached && Date.now() - Date.parse(cached.at) < 900_000) {
+      starRefresh.value = cached.stars;
+      refreshAt.value = cached.at;
+    }
+  } catch {
+    /* Invalid or disabled cache. */
+  }
+});
+onUnmounted(() => {
+  window.removeEventListener("keydown", keyboard);
+  window.removeEventListener("offline", offline);
+});
+</script>
+
+<template>
+  <main id="portal-main" class="portal">
+    <template v-if="kind === 'home'">
+      <section class="hero">
+        <div>
+          <p class="kicker">
+            <span></span
+            >{{
+              t(
+                "Independent open-source ecosystem",
+                "Независимая экосистема с открытым кодом",
+              )
+            }}
+          </p>
+          <h1>WildBoar<span>.</span></h1>
+          <p class="tagline">Born to explore.</p>
+          <p class="intro">
+            {{
+              t(
+                "Pocket-sized engineering tools and software for Flipper devices. One ecosystem. Endless exploration.",
+                "Карманные инженерные инструменты и программы для устройств Flipper. Одна экосистема. Бесконечное поле для исследований.",
+              )
+            }}
+          </p>
+          <div class="actions">
+            <a class="primary" :href="url('/apps/')">{{
+              t("Explore apps", "Каталог приложений")
+            }}</a>
+            <a class="secondary" :href="url('/docs/guide')">{{
+              t("Documentation", "Документация")
+            }}</a>
+          </div>
+        </div>
+        <div class="field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
+      </section>
+      <section
+        class="telemetry"
+        :aria-label="t('Ecosystem statistics', 'Статистика экосистемы')"
+      >
+        <div>
+          <strong>{{
+            entries.filter((p) => p.releases?.some((r) => !r.beta)).length
+          }}</strong><span>{{
+            t("Published projects", "Опубликовано проектов")
+          }}</span>
+        </div>
+        <div>
+          <strong>{{
+            entries.reduce((n, p) => n + (starCount(p) ?? 0), 0)
+          }}</strong><span>{{ t("GitHub stars", "Звёзды GitHub") }}</span>
+        </div>
+        <div>
+          <strong>{{
+            entries.reduce((n, p) => n + downloads(p), 0).toLocaleString(lang)
+          }}</strong><span>{{ t("FAP downloads", "Загрузки FAP") }}</span>
+        </div>
+        <div>
+          <strong>{{ latest?.version ?? "—" }}</strong><span>{{
+            t("Latest stable", "Последняя стабильная")
+          }}</span>
+        </div>
+      </section>
+      <section class="section">
+        <div class="section-head">
+          <h2>{{ t("Featured projects", "Проекты") }}</h2>
+          <a :href="url('/apps/')">{{ t("All apps", "Все приложения") }}</a>
+        </div>
+        <div class="grid">
+          <article class="panel project-card">
+            <div class="card-label">
+              <img src="/media/mark.png" width="40" height="40" alt="" /><span
+                >Flipper Zero</span
+              ><span class="chip">{{ latest?.version ?? "—" }}</span>
+            </div>
+            <h3>WildBoar Lab</h3>
+            <p>
+              {{
+                t(
+                  "A pocket lab for electronics, receive-only Sub-GHz monitoring, and GPIO measurements.",
+                  "Карманная лаборатория для электроники, приёма Sub-GHz и измерений GPIO.",
+                )
+              }}
+            </p>
+            <a class="secondary" :href="url('/apps/wildboar-lab#downloads')">{{
+              t("Get WildBoar Lab", "Скачать WildBoar Lab")
+            }}</a>
+          </article>
+          <article class="panel project-card">
+            <div class="card-label">
+              <span class="terminal-mark" aria-hidden="true">&gt;_</span
+              ><span>Flipper One</span
+              ><span class="chip">{{ t("Planned", "В планах") }}</span>
+            </div>
+            <h3>WildBoar OS</h3>
+            <p>
+              {{
+                t(
+                  "A proposed software environment for Flipper One. Born to root.",
+                  "Концепция программной среды для Flipper One. Born to root.",
+                )
+              }}
+            </p>
+            <a class="secondary" :href="url('/wildboar-os')">{{
+              t("Read the concept", "Читать концепцию")
+            }}</a>
+          </article>
+        </div>
+      </section>
+      <section class="section grid">
+        <div>
+          <h2>{{ t("Latest updates", "Обновления") }}</h2>
+          <ul class="updates">
+            <li v-for="r in releases.slice(0, 3)" :key="r.version">
+              <a :href="r.url">WildBoar Lab {{ r.version }}</a
+              ><span>{{ date(r.date) }}</span>
+            </li>
+          </ul>
+          <p class="muted">
+            {{ t("Data updated", "Данные обновлены") }}
+            {{ date(snapshot.updated) }} ·
+            {{ t("Last code push", "Последнее обновление кода") }}
+            {{ date(lab.pushed) }}
+          </p>
+          <button
+            class="secondary"
+            type="button"
+            :disabled="refreshing || !!refreshAt || refreshFailed"
+            @click="refreshStatistics"
+          >
+            {{
+              refreshing
+                ? t("Refreshing…", "Обновляю…")
+                : t("Refresh GitHub stars", "Обновить звёзды GitHub")
+            }}
+          </button>
+          <p v-if="refreshFailed" class="muted" role="status">
+            {{
+              t(
+                "GitHub unavailable. Showing saved data.",
+                "GitHub недоступен. Показаны сохранённые данные.",
+              )
+            }}
+          </p>
+          <p v-else-if="refreshAt" class="muted" role="status">
+            {{ t("Stars refreshed", "Звёзды обновлены") }} {{ date(refreshAt) }}
+          </p>
+        </div>
+        <div>
+          <h2>{{ t("Open by design", "Открытая разработка") }}</h2>
+          <p class="intro">
+            {{
+              t(
+                "We build practical tools for exploring hardware and signals. Read the source, report what you find, and help improve the next release.",
+                "Мы создаём инструменты для исследования устройств и сигналов. Изучай исходники, сообщай о проблемах и помогай улучшать следующие релизы.",
+              )
+            }}
+          </p>
+          <a :href="org">GitHub</a>
+        </div>
+      </section>
+    </template>
+    <template v-else>
+      <header class="page-heading">
+        <div>
+          <p class="kicker">
+            <span></span
+            >{{
+              kind === "lab"
+                ? "FLIPPER ZERO"
+                : kind === "os"
+                  ? "FLIPPER ONE"
+                  : "WILDBOAR HUB"
+            }}
+          </p>
+          <h1>
+            {{
+              kind === "catalog"
+                ? t("App Catalog", "Каталог приложений")
+                : kind === "lab"
+                  ? "WildBoar Lab"
+                  : kind === "os"
+                    ? "WildBoar OS"
+                    : "404"
+            }}
+          </h1>
+          <p class="intro">
+            {{
+              kind === "catalog"
+                ? t(
+                    "Browse open-source tools for Flipper devices.",
+                    "Открытые приложения для устройств Flipper.",
+                  )
+                : kind === "lab"
+                  ? t(
+                      "Electronics and receive-only Sub-GHz tools for Flipper Zero.",
+                      "Инструменты электроники и приёма Sub-GHz для Flipper Zero.",
+                    )
+                  : kind === "os"
+                    ? "Born to root."
+                    : t(
+                        "This page went off the trail.",
+                        "Эта страница потерялась.",
+                      )
+            }}
+          </p>
+        </div>
+        <div class="small-field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
+      </header>
+      <template v-if="kind === 'catalog'">
+        <div class="filters panel">
+          <label
+            >{{ t("Search", "Поиск")
+            }}<input
+              v-model="query"
+              type="search"
+              :placeholder="t('Name or category', 'Название или категория')"
+          /></label>
+          <label
+            >{{ t("Device", "Устройство")
+            }}<select v-model="device">
+              <option value="">{{ t("All devices", "Все устройства") }}</option>
+              <option>Flipper Zero</option>
+              <option>Flipper One</option>
+            </select></label
+          >
+          <label
+            >{{ t("Category", "Категория")
+            }}<select v-model="category">
+              <option value="">
+                {{ t("All categories", "Все категории") }}
+              </option>
+              <option v-for="c in categories" :key="c" :value="c">
+                {{ localized(categories, categoryNames, c) }}
+              </option>
+            </select></label
+          >
+          <label
+            >{{ t("Status", "Статус")
+            }}<select v-model="status">
+              <option value="">{{ t("All statuses", "Все статусы") }}</option>
+              <option v-for="s in statuses" :key="s" :value="s">
+                {{ localized(statuses, statusNames, s) }}
+              </option>
+            </select></label
+          >
+          <label
+            >{{ t("Sort by", "Сортировка")
+            }}<select v-model="order">
+              <option value="new">
+                {{ t("Newest release", "Последний релиз") }}
+              </option>
+              <option value="downloads">
+                {{ t("Downloads", "Загрузки") }}
+              </option>
+              <option value="name">{{ t("Name", "Название") }}</option>
+            </select></label
+          >
+        </div>
+        <p v-if="!catalog.length" role="status">
+          {{ t("No matching apps.", "Нет подходящих приложений.") }}
+        </p>
+        <div class="grid">
+          <article v-for="p in catalog" :key="p.id" class="panel project-card">
+            <div class="card-label">
+              <img :src="p.icon" width="40" height="40" alt="" /><span>{{
+                p.device
+              }}</span
+              ><span class="chip">{{
+                localized(statuses, statusNames, p.status)
+              }}</span>
+            </div>
+            <h2>
+              <a :href="url('/apps/' + p.id)">{{ p.name }}</a>
+            </h2>
+            <p>
+              {{ t(p.description.en, p.description.ru) }}
+            </p>
+            <a v-if="p.screens[0]" :href="url('/apps/' + p.id)"
+              ><img
+                class="screen"
+                loading="lazy"
+                :src="p.screens[0].src"
+                :alt="p.screens[0].label"
+                width="512"
+                height="256"
+            /></a>
+            <p>
+              {{ p.releases?.find((r) => !r.beta)?.version }} ·
+              {{ date(p.releases?.find((r) => !r.beta)?.date) }}
+            </p>
+            <p>
+              {{ downloads(p) }} {{ t("FAP downloads", "загрузок FAP") }} ·
+              {{ starCount(p) ?? "—" }} {{ t("stars", "звёзд") }}
+            </p>
+            <p class="muted">
+              {{
+                p.categories
+                  .map((c) => localized(categories, categoryNames, c))
+                  .join(" · ")
+              }}<br />{{
+                [
+                  ...new Set(
+                    p.releases?.flatMap((r) =>
+                      r.assets.map((a) => a.firmware).filter(Boolean),
+                    ) ?? [],
+                  ),
+                ]
+                  .map((f) =>
+                    f === "official"
+                      ? "Official Firmware"
+                      : "Momentum Firmware",
+                  )
+                  .join(" · ")
+              }}
+            </p>
+          </article>
+        </div>
+      </template>
+      <template v-else-if="kind === 'lab'">
+        <div class="actions">
+          <a class="primary" href="#downloads">{{
+            t("Downloads", "Загрузки")
+          }}</a><a class="secondary" :href="url('/docs/installation')">{{
+            t("Installation", "Установка")
+          }}</a
+          ><a :href="lab.url">{{ t("Source", "Исходники") }}</a
+          ><a :href="lab.url + '/issues'">{{
+            t("Issues", "Сообщить об ошибке")
+          }}</a
+          ><a :href="lab.url + '/blob/main/LICENSE'">MIT</a>
+        </div>
+        <section class="section">
+          <h2>{{ t("On Flipper Zero", "На Flipper Zero") }}</h2>
+          <div class="grid">
+            <a
+              v-for="screen in ['calc', 'scan']"
+              :key="screen"
+              :href="'/media/wildboar-lab-' + screen + '.png'"
+              ><img
+                class="screen"
+                :src="'/media/wildboar-lab-' + screen + '.png'"
+                loading="lazy"
+                width="512"
+                height="256"
+                :alt="screen === 'calc' ? 'BoarCalc' : 'BoarScan'"
+            /></a>
+          </div>
+        </section>
+        <section id="downloads" class="section panel">
+          <h2>{{ t("Downloads", "Загрузки") }}</h2>
+          <p>
+            {{
+              t(
+                "Choose the build for the exact firmware version installed on your Flipper Zero.",
+                "Выбери сборку для точной версии прошивки, установленной на твоём Flipper Zero.",
+              )
+            }}
+          </p>
+          <div class="filters">
+            <label
+              >{{ t("Version", "Версия")
+              }}<select v-model="chosen">
+                <option
+                  v-for="r in releases"
+                  :key="r.version"
+                  :value="r.version"
+                >
+                  {{ r.version }}{{ r.beta ? " · beta" : "" }}
+                </option>
+              </select></label
+            >
+            <label
+              >{{ t("Firmware", "Прошивка")
+              }}<select v-model="firmware">
+                <option value="official">Official Firmware</option>
+                <option value="momentum">Momentum Firmware</option>
+                <option
+                  v-if="release?.assets.some((a) => !a.firmware)"
+                  value="other"
+                >
+                  {{ t("Unverified", "Не проверено") }}
+                </option>
+              </select></label
+            >
+          </div>
+          <p v-if="!assets.length">
+            {{
+              t(
+                "No files for this selection.",
+                "Для выбранной версии нет файлов этой прошивки.",
+              )
+            }}
+          </p>
+          <article v-for="a in assets" :key="a.name" class="asset">
+            <h3>{{ a.name }}</h3>
+            <p>
+              {{ a.target ?? "—" }} · API {{ a.api ?? "—" }} ·
+              {{ (a.size / 1024).toFixed(1) }} KiB · {{ date(release?.date) }} ·
+              {{ a.downloads }} {{ t("downloads", "загрузок") }}
+            </p>
+            <p class="checksum">
+              SHA-256 <code>{{ a.sha ?? t("Unavailable", "Недоступна") }}</code>
+            </p>
+            <a
+              v-if="a.firmware"
+              class="primary"
+              :href="a.url"
+              @click="mascotEvent('download')"
+              >{{ t("Download FAP", "Скачать FAP") }}</a
+            >
+          </article>
+          <p class="muted">
+            {{ t("Data updated", "Данные обновлены") }}
+            {{ date(snapshot.updated) }} ·
+            <a v-if="release" :href="release.url">{{
+              t("Release notes", "Описание релиза")
+            }}</a>
+          </p>
+        </section>
+        <section class="section">
+          <h2>{{ t("Seven modules", "Семь модулей") }}</h2>
+          <div class="grid">
+            <article
+              v-for="[name, en, local] in modules"
+              :key="name"
+              class="panel"
+            >
+              <h3>{{ name }}</h3>
+              <p>{{ t(en, local) }}</p>
+            </article>
+          </div>
+          <div class="actions">
+            <a :href="url('/docs/modules')">{{
+              t("Module guides", "Руководства по модулям")
+            }}</a><a :href="url('/docs/changelog')">{{
+              t("Changelog", "История версий")
+            }}</a>
+          </div>
+        </section>
+      </template>
+      <template v-else-if="kind === 'os'">
+        <section class="section panel">
+          <p class="chip">{{ t("Planned", "В планах") }}</p>
+          <h2>
+            {{
+              t(
+                "A software environment for Flipper One",
+                "Программная среда для Flipper One",
+              )
+            }}
+          </h2>
+          <p>
+            {{
+              t(
+                "WildBoar OS is a concept for a modular environment for portable development and hardware experiments.",
+                "WildBoar OS — концепция модульной среды для разработки и экспериментов с оборудованием.",
+              )
+            }}
+          </p>
+          <p>
+            {{
+              t(
+                "Proposed layers include a Linux-based userspace, hardware adapters and replaceable tools. Boot, drivers, distribution and device APIs need verification on hardware.",
+                "В планах пользовательская среда на базе Linux, адаптеры оборудования и отдельные инструменты. Загрузку, драйверы, распространение и API нужно проверить на устройстве.",
+              )
+            }}
+          </p>
+        </section>
+        <section class="section">
+          <h2>{{ t("Roadmap", "Дорожная карта") }}</h2>
+          <ol class="roadmap">
+            <li>
+              {{
+                t(
+                  "Verify the device, SDK, and boot process.",
+                  "Проверить устройство, SDK и процесс загрузки.",
+                )
+              }}
+            </li>
+            <li>
+              {{
+                t(
+                  "Prototype the command-line tools and hardware adapters.",
+                  "Собрать прототип консольных инструментов и адаптеров.",
+                )
+              }}
+            </li>
+            <li>
+              {{
+                t(
+                  "Document verified workflows and assess distribution options.",
+                  "Описать проверенные сценарии и оценить способы распространения.",
+                )
+              }}
+            </li>
+          </ol>
+        </section>
+      </template>
+      <a v-else class="primary" :href="url('/')">{{
+        t("Back to WildBoar Hub", "На главную WildBoar Hub")
+      }}</a>
+    </template>
+    <dialog ref="terminal" class="panel terminal">
+      <form method="dialog">
+        <button class="secondary">{{ t("Close", "Закрыть") }}</button>
+      </form>
+      <h2>WildBoar shell</h2>
+      <p>{{ output || t("Type help", "Введи help") }}</p>
+      <form @submit.prevent="run">
+        <label
+          >&gt;
+          <input
+            v-model="command"
+            :aria-label="t('Command', 'Команда')"
+            autocomplete="off"
+        /></label>
+      </form>
+    </dialog>
+  </main>
+</template>
