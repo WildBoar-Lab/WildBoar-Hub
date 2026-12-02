@@ -29,12 +29,7 @@ const portal = computed(
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" :href="prefix + '/'"
-          ><img
-            src="/media/hub-emblem.svg"
-            width="32"
-            height="32"
-            alt=""
-          /><span>WildBoar<span class="accent">.</span> Hub</span></a
+          >WildBoar<span class="accent">.</span>&nbsp;Hub</a
         >
         <nav :aria-label="ru ? 'Главное меню' : 'Main navigation'">
           <a

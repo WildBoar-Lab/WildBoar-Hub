@@ -27,7 +27,7 @@ const black = "#151311",
   ochre = "#b86421",
   orange = "#ff8c00",
   ivory = "#f5dfbe";
-function seatedBoar(state, frame, portrait = false) {
+function seatedBoar(state, frame) {
   const blink = state === "sleeping" || frame === 3;
   const eyeX = state === "curious" ? 0 : state === "thinking" ? -2 : 2;
   const lift = frame === 1 ? -1 : 0;
@@ -78,21 +78,26 @@ function seatedBoar(state, frame, portrait = false) {
     poly("55,35 59,33 60,30 61,30 61,34 58,38 54,38 52,36", ivory),
     rect(45, 37, 7, 1, state === "happy" ? ochre : mid),
   ].join("");
-  if (portrait) return head;
   return [
-    rect(24, 49, 45, 1, "#563821"),
-    rect(32, 50, 31, 1, "#33251a"),
     poly(
-      `30,36 27,41 27,46 30,49 64,49 68,46 67,41 64,36 59,${30 + lift} 35,${30 + lift}`,
+      `46,${27 + lift} 57,30 64,34 68,40 70,46 68,49 62,50 55,50 51,52 41,52 37,50 30,50 24,49 22,46 24,40 28,34 35,30`,
       black,
     ),
-    poly("30,42 34,36 44,34 53,34 60,37 65,42 64,47 58,48 35,48 30,46", mid),
-    poly("38,40 41,38 53,38 57,42 57,47 39,47", rust),
-    poly("31,45 35,42 42,43 43,47 41,49 32,49 30,47", dark),
-    poly("52,47 54,43 61,42 65,45 65,47 62,49 53,49", dark),
-    rect(34, 46, 5, 1, ochre),
-    rect(56, 46, 5, 1, ochre),
-    head,
+    poly(
+      "46,31 56,33 63,37 66,42 67,46 64,48 54,48 50,50 42,50 38,48 28,48 25,46 26,42 29,37 36,33",
+      mid,
+    ),
+    poly("37,34 43,36 49,36 55,34 57,39 53,43 51,48 41,48 39,43 35,39", rust),
+    poly("39,38 44,40 48,40 53,38 51,42 48,45 44,45 41,42", ochre),
+    poly("28,42 30,38 33,37 34,40 32,43 28,46 26,46", rust),
+    poly("64,42 62,38 59,37 58,40 60,43 64,46 66,46", rust),
+    poly("31,49 31,46 34,43 38,43 40,46 40,50 33,50", dark),
+    poly("61,49 61,46 58,43 54,43 52,46 52,50 59,50", dark),
+    rect(33, 48, 2, 2, "#926344"),
+    rect(36, 48, 2, 2, "#926344"),
+    rect(54, 48, 2, 2, "#926344"),
+    rect(57, 48, 2, 2, "#926344"),
+    `<g transform="translate(5 3) scale(.88)">${head}</g>`,
     ...(state === "radio"
       ? [
           rect(69, 31, 1, 9, ochre),
@@ -127,8 +132,6 @@ function boar(state, frame) {
   const blink = sleep || frame === 3;
   const glance = state === "curious" && frame !== 3;
   return [
-    rect(9, 47, 64, 1, "#6c4a31"),
-    rect(16, 48, 49, 1, "#39291c"),
     poly("14,33 9,34 6,40 4,40 4,37 7,32 13,29", black),
     poly(
       "12,28 15,23 20,22 22,18 27,19 28,15 32,17 34,12 37,15 39,10 42,14 45,10 47,16 50,13 53,20 58,20 59,16 62,13 65,13 65,21 69,26 76,29 80,29 82,32 81,37 76,40 69,41 64,44 57,43 51,39 46,41 26,41 17,38 12,35",
@@ -294,10 +297,3 @@ await writeFile(
     ),
   ),
 );
-
-const emblem =
-  rect(0, 0, 48, 48, "#1c1713") +
-  poly("1,9 9,1 39,1 47,9 47,39 39,47 9,47 1,39", "#492d18") +
-  poly("3,10 10,3 38,3 45,10 45,38 38,45 10,45 3,38", "#191512") +
-  `<g transform="translate(-17 5) scale(.88)">${seatedBoar("curious", 0, true)}</g>`;
-await writeFile(new URL("hub-emblem.svg", out), svg(48, 48, emblem));

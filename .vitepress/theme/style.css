@@ -64,12 +64,11 @@ summary:focus-visible {
   gap: 1.25rem;
 }
 .brand {
-  gap: 0.6rem;
+  gap: 0;
   white-space: nowrap;
   font-weight: 800;
   font-size: 1.05rem;
 }
-.brand img,
 .card-label img {
   object-fit: contain;
 }
@@ -615,12 +614,6 @@ summary:focus-visible {
 .hero .speech {
   right: 13%;
   top: 8%;
-}
-.brand img {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  image-rendering: pixelated;
 }
 @media (max-width: 560px) {
   .hero .mascot-stage {
