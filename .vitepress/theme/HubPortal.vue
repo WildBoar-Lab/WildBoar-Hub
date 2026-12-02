@@ -311,37 +311,28 @@ onUnmounted(() => {
         </div>
         <div class="field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
       </section>
-      <section
-        class="project-telemetry"
-        :aria-label="t('WildBoar Lab statistics', 'Статистика WildBoar Lab')"
+      <ul
+        class="hub-counts"
+        :aria-label="t('WildBoar Hub activity', 'Активность WildBoar Hub')"
       >
-        <div class="section-head">
-          <h2><a :href="url('/apps/wildboar-lab')">WildBoar Lab</a></h2>
-          <span class="muted">Flipper Zero</span>
-        </div>
-        <div class="telemetry">
-          <div>
-            <strong>{{ starCount(lab) ?? "—" }}</strong><span>{{
-              t("GitHub stars", "Звёзды GitHub")
-            }}</span>
-          </div>
-          <div>
-            <strong>{{ downloads(lab).toLocaleString(lang) }}</strong><span>{{
-              t("FAP downloads", "Загрузки FAP")
-            }}</span>
-          </div>
-          <div>
-            <strong>{{ latest?.version ?? "—" }}</strong><span>{{
-              t("Latest stable", "Последняя стабильная")
-            }}</span>
-          </div>
-          <div>
-            <strong>{{ date(latest?.date) }}</strong><span>{{
-              t("Release date", "Дата релиза")
-            }}</span>
-          </div>
-        </div>
-      </section>
+        <li>
+          <strong>{{
+            entries
+              .reduce((total, project) => total + downloads(project), 0)
+              .toLocaleString(lang)
+          }}</strong>
+          {{ t("FAP downloads", "загрузок FAP") }}
+        </li>
+        <li>
+          <strong>{{
+            entries
+              .reduce((total, project) => total + (starCount(project) ?? 0), 0)
+              .toLocaleString(lang)
+          }}</strong>
+          {{ t("GitHub stars", "звёзд GitHub") }}
+        </li>
+        <li>{{ t("Site views unavailable", "Нет данных о просмотрах") }}</li>
+      </ul>
       <section class="section">
         <div class="section-head">
           <h2>{{ t("Featured projects", "Проекты") }}</h2>
@@ -726,6 +717,14 @@ onUnmounted(() => {
             </article>
           </div>
           <div class="actions">
+            <a
+              :href="
+                url(
+                  '/docs/projects/wildboar-lab/readme#broadcast-fm-with-an-external-receiver',
+                )
+              "
+              >{{ t("External FM setup", "Подключение FM-приёмника") }}</a
+            >
             <a :href="url('/docs/projects/wildboar-lab/readme')">{{
               t("Project README", "README проекта")
             }}</a>

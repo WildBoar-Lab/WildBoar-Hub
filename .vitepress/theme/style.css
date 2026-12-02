@@ -144,7 +144,6 @@ summary:focus-visible {
 .kicker,
 .chip,
 .muted,
-.telemetry span,
 .card-label,
 .asset p,
 .header-tools {
@@ -270,27 +269,16 @@ summary:focus-visible {
   display: block;
   padding: 0.2rem 0.15rem;
 }
-.telemetry {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border: 1px solid var(--wb-line);
-  background: var(--wb-card);
-}
-.telemetry div {
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.2rem;
-}
-.telemetry div:not(:last-child) {
-  border-right: 1px solid var(--wb-line);
-}
-.telemetry strong {
-  font: 750 clamp(1.05rem, 3vw, 1.75rem)/1.2 var(--wb-mono);
-  color: var(--wb-accent);
-}
-.telemetry span {
+.hub-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.4rem;
+  padding: 0.65rem 0;
   color: var(--wb-muted);
-  font-size: 0.8rem;
+  font: 0.85rem/1.5 var(--wb-mono);
+}
+.hub-counts strong {
+  color: var(--wb-accent);
 }
 .section {
   margin-top: 3rem;
@@ -514,19 +502,6 @@ summary:focus-visible {
   .small-field {
     width: min(100%, 265px);
   }
-  .telemetry {
-    grid-template-columns: 1fr 1fr;
-  }
-  .telemetry div {
-    border: 0 !important;
-    padding: 0.8rem;
-  }
-  .telemetry div:nth-child(odd) {
-    border-right: 1px solid var(--wb-line) !important;
-  }
-  .telemetry div:nth-child(-n + 2) {
-    border-bottom: 1px solid var(--wb-line) !important;
-  }
   .section {
     margin-top: 2rem;
   }
@@ -627,12 +602,6 @@ summary:focus-visible {
 
 .hero .mascot-stage {
   aspect-ratio: auto;
-}
-.project-telemetry {
-  margin-top: 1.5rem;
-}
-.project-telemetry h2 {
-  font-size: 1.25rem;
 }
 .usb-dialog progress {
   width: 100%;

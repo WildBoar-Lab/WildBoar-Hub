@@ -24,10 +24,12 @@ const sidebar = (ru: boolean) => {
         .filter((project) => project.docs)
         .map((project) => ({
           text: project.name,
-          items: project.docs.pages.map((page) => ({
-            text: ru ? page.ru : page.title,
-            link: prefix + "/docs/projects/" + project.id + "/" + page.id,
-          })),
+          items: project.docs.pages
+            .filter((page) => !page.id.startsWith("catalog-"))
+            .map((page) => ({
+              text: ru ? page.ru : page.title,
+              link: prefix + "/docs/projects/" + project.id + "/" + page.id,
+            })),
         })),
     ],
   };
