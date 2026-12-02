@@ -645,3 +645,24 @@ summary:focus-visible {
   opacity: 0.6;
   cursor: wait;
 }
+
+@media (min-width: 850px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    justify-items: stretch;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    text-align: left;
+    padding: 3rem 0 1.25rem;
+  }
+  .hero .kicker,
+  .hero .actions {
+    justify-content: flex-start;
+  }
+  .hero .intro {
+    margin-inline: 0;
+  }
+  .hero .field {
+    width: 100%;
+    align-self: center;
+  }
+}
