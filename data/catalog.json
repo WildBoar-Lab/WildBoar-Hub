@@ -1,14 +1,43 @@
 {
-  "updated": "2026-12-02T19:06:41.351Z",
-  "repositories": ["WildBoar-Lab/WildBoar-Lab"],
+  "updated": "2026-12-02T19:59:11.981Z",
+  "repositories": ["WildBoar-Lab/WildBoar-Lab", "WildBoar-Lab/WildBoar-Hub"],
   "projects": [
     {
       "id": "wildboar-lab",
       "stars": 4,
-      "pushed": "2026-11-30T10:28:04Z",
-      "tags": ["v1.0.0", "v0.7.0"],
+      "pushed": "2026-12-02T19:58:48Z",
+      "tags": ["v1.0.1", "v1.0.0", "v0.7.0"],
       "issues": [],
       "releases": [
+        {
+          "version": "v1.0.1",
+          "date": "2026-12-02T19:58:49Z",
+          "beta": false,
+          "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/tag/v1.0.1",
+          "notes": "## External FM\n\nSelect Radio on the tab bar and hold OK to open External FM. An RDA5807M breakout handles FM reception and sends sound through its own audio output. The app detects the tuner over I²C and controls frequency and volume. See the [wiring guide](https://github.com/WildBoar-Lab/WildBoar-Lab/blob/v1.0.1/README.md#broadcast-fm-with-an-external-receiver).\n\n## Radio and GPIO\n\nSub-GHz audio stays quiet below the signal gate and clears immediately when you retune. The GPIO tab displays **Needs connection** and asks you to confirm the wiring before sampling. The technical guide includes formulas, examples and receiver details.\n\n## Downloads\n\n- Official Firmware 1.5.1, API 88.2\n- Momentum mntm-012, API 87.1\n\nReplace the existing FAP in `apps/Tools` to update. The journal, favorites and settings remain in `apps_data/wildboar_lab/`. Host tests and both uFBT builds passed. FM reception and audio on a physical RDA5807M breakout still need bench validation.\n\n[Full changelog](https://github.com/WildBoar-Lab/WildBoar-Lab/blob/v1.0.1/CHANGELOG.md)\n",
+          "assets": [
+            {
+              "name": "wildboar_lab-v1.0.1-momentum-012.fap",
+              "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v1.0.1/wildboar_lab-v1.0.1-momentum-012.fap",
+              "size": 33488,
+              "downloads": 0,
+              "sha": "bfc86bb0b81c3d48be0936de1ad083a8d4c2e8829e894818b73e38d65bd895bc",
+              "firmware": "momentum",
+              "target": "012",
+              "api": "87.1"
+            },
+            {
+              "name": "wildboar_lab-v1.0.1-official-1.5.1.fap",
+              "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v1.0.1/wildboar_lab-v1.0.1-official-1.5.1.fap",
+              "size": 33488,
+              "downloads": 0,
+              "sha": "fd46c29d60be852a225a8462a8600e66b67a1193f6d3d1e43b914847bbaa18e2",
+              "firmware": "official",
+              "target": "1.5.1",
+              "api": "88.2"
+            }
+          ]
+        },
         {
           "version": "v1.0.0",
           "date": "2026-11-30T10:28:04Z",
@@ -20,7 +49,7 @@
               "name": "wildboar_lab-v1.0.0-momentum-012.fap",
               "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v1.0.0/wildboar_lab-v1.0.0-momentum-012.fap",
               "size": 29896,
-              "downloads": 4,
+              "downloads": 8,
               "sha": "8599e99270246d5e41e05a4c2960003da6b02b53a295204afb66ed60d88aa464",
               "firmware": "momentum",
               "target": "012",
@@ -30,7 +59,7 @@
               "name": "wildboar_lab-v1.0.0-official-1.5.1.fap",
               "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v1.0.0/wildboar_lab-v1.0.0-official-1.5.1.fap",
               "size": 29896,
-              "downloads": 4,
+              "downloads": 8,
               "sha": "a08a4016228b9b0d5485ee25643cde44d9f380e83b1ae5f50f5d6cb76cf14444",
               "firmware": "official",
               "target": "1.5.1",
@@ -49,7 +78,7 @@
               "name": "wildboar_lab-v0.7.0-momentum-012.fap",
               "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v0.7.0/wildboar_lab-v0.7.0-momentum-012.fap",
               "size": 26228,
-              "downloads": 3,
+              "downloads": 7,
               "sha": "737bafade198e940d7a51a3ebe9b77278951e513ecc33f721ae86a2b00f5c1f6",
               "firmware": "momentum",
               "target": "012",
@@ -59,7 +88,7 @@
               "name": "wildboar_lab-v0.7.0-official-1.5.1.fap",
               "url": "https://github.com/WildBoar-Lab/WildBoar-Lab/releases/download/v0.7.0/wildboar_lab-v0.7.0-official-1.5.1.fap",
               "size": 26228,
-              "downloads": 3,
+              "downloads": 7,
               "sha": "5178a26b6939a6d1e27b94e15ca278d2cf4ac84d393f614282f2c90ad752cb38",
               "firmware": "official",
               "target": "1.5.1",

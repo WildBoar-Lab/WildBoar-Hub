@@ -35,6 +35,12 @@
           "ru": "README проекта"
         },
         {
+          "id": "technical-guide",
+          "path": "docs/technical-guide.md",
+          "title": "Technical guide",
+          "ru": "Техническое руководство"
+        },
+        {
           "id": "changelog",
           "path": "CHANGELOG.md",
           "title": "Changelog",

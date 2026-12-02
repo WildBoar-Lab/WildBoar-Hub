@@ -171,8 +171,8 @@ const modules = [
   ],
   [
     "BoarRF",
-    "Sub-GHz tuning, RSSI tone and demodulated OOK pulses",
-    "Настройка Sub-GHz, сигнал RSSI и демодулированные импульсы OOK",
+    "Sub-GHz monitoring and external broadcast FM with RDA5807M",
+    "Мониторинг Sub-GHz и вещательное FM с модулем RDA5807M",
   ],
   [
     "BoarScan",
