@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import {
   installViaUsb,
   type FlipperPort,
   type ReleaseAsset,
+  type DeviceFirmware,
   type InstallState,
 } from "./flipper-usb";
 
-const props = defineProps<{ asset: ReleaseAsset; ru: boolean }>();
+const props = defineProps<{ assets: ReleaseAsset[]; ru: boolean }>();
 type Serial = {
   requestPort(options: {
     filters: { usbVendorId: number; usbProductId: number }[];
@@ -18,16 +19,29 @@ const active = ref(false);
 const percent = ref(0);
 const stage = ref<InstallState>();
 const error = ref("");
+const firmware = ref<DeviceFirmware>();
+const selected = ref<ReleaseAsset>();
+const awaitingConfirmation = ref(false);
+let disposed = false;
+let resolveConfirmation: ((value: boolean) => void) | undefined;
+function respond(accepted: boolean) {
+  awaitingConfirmation.value = false;
+  const resolve = resolveConfirmation;
+  resolveConfirmation = undefined;
+  resolve?.(accepted);
+  if (!accepted) stage.value = undefined;
+}
+onUnmounted(() => {
+  disposed = true;
+  respond(false);
+});
 const dialog = ref<HTMLDialogElement>();
 const t = (en: string, ru: string) => (props.ru ? ru : en);
 const status = () =>
   ({
     fetching: t("Checking the release file…", "Проверяю файл релиза…"),
     connecting: t("Connecting to Flipper Zero…", "Подключаюсь к Flipper Zero…"),
-    checking: t(
-      "Checking firmware and microSD…",
-      "Проверяю прошивку и microSD…",
-    ),
+    checking: t("Checking firmware…", "Проверяю прошивку…"),
     writing: t(
       "Transferring the app to microSD…",
       "Записываю приложение на microSD…",
@@ -42,6 +56,12 @@ const status = () =>
     ),
   })[stage.value ?? "fetching"];
 
+function closeOnEscape(event: Event) {
+  if (!active.value) return;
+  event.preventDefault();
+  if (awaitingConfirmation.value) respond(false);
+}
+
 onMounted(() => {
   supported.value = window.isSecureContext && "serial" in navigator;
 });
@@ -49,7 +69,9 @@ onMounted(() => {
 async function start() {
   if (!supported.value || active.value) return;
   active.value = true;
-  const asset = { ...props.asset };
+  const assets = [...props.assets];
+  firmware.value = undefined;
+  selected.value = undefined;
   stage.value = undefined;
   error.value = "";
   percent.value = 0;
@@ -59,18 +81,32 @@ async function start() {
     ).serial.requestPort({
       filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }],
     });
-    await installViaUsb(port, asset, (next, amount = 0) => {
-      stage.value = next;
-      percent.value = amount;
-    });
+    await installViaUsb(
+      port,
+      assets,
+      (next, amount = 0) => {
+        stage.value = next;
+        percent.value = amount;
+      },
+      async (device, asset) => {
+        if (disposed) return false;
+        firmware.value = device;
+        selected.value = asset;
+        if (!asset) return false;
+        return new Promise((resolve) => {
+          resolveConfirmation = resolve;
+          awaitingConfirmation.value = true;
+        });
+      },
+    );
   } catch (failure) {
     const detail = failure instanceof Error ? failure.message : "";
     if (failure instanceof DOMException && failure.name === "NotFoundError") {
       error.value = t("No device selected.", "Устройство не выбрано.");
     } else if (detail === "firmware") {
       error.value = t(
-        "The device firmware or API does not match this build. Choose the matching FAP.",
-        "Прошивка или API устройства не совпадает со сборкой. Выбери подходящий FAP.",
+        "This release has no build for the detected firmware and API.",
+        "В этом релизе нет сборки для обнаруженной прошивки и версии API.",
       );
     } else if (detail === "file") {
       error.value = t(
@@ -114,11 +150,23 @@ async function start() {
   <dialog
     ref="dialog"
     class="panel terminal usb-dialog"
-    @cancel="active && $event.preventDefault()"
+    @cancel="closeOnEscape"
   >
     <h3>{{ t("Install WildBoar Lab", "Установка WildBoar Lab") }}</h3>
-    <p>
-      <code>{{ asset.name }}</code>
+    <p v-if="firmware">
+      {{ t("Detected firmware", "Обнаруженная прошивка") }}
+      <strong>{{
+        firmware.family === "official"
+          ? "Official Firmware"
+          : firmware.family === "momentum"
+            ? "Momentum"
+            : firmware.origin || t("Unknown", "Неизвестна")
+      }}</strong>
+      {{ firmware.version
+      }}<template v-if="firmware.api"> · API {{ firmware.api }}</template>
+    </p>
+    <p v-if="selected">
+      <code>{{ selected.name }}</code>
     </p>
     <p>
       {{
@@ -128,7 +176,9 @@ async function start() {
         )
       }}
     </p>
-    <p v-if="stage && !error" role="status">{{ status() }}</p>
+    <p v-if="stage && !error && !awaitingConfirmation" role="status">
+      {{ status() }}
+    </p>
     <progress
       v-if="active && stage === 'writing'"
       :value="percent"
@@ -136,9 +186,28 @@ async function start() {
       :aria-label="t('Transfer progress', 'Ход передачи')"
     ></progress>
     <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="awaitingConfirmation">
+      {{ t("Does this match your device?", "Это прошивка твоего Flipper?") }}
+    </p>
     <div class="actions">
       <button
-        v-if="stage !== 'done'"
+        v-if="awaitingConfirmation"
+        type="button"
+        class="primary"
+        @click="respond(true)"
+      >
+        {{ t("Yes, install", "Да, установить") }}
+      </button>
+      <button
+        v-if="awaitingConfirmation"
+        type="button"
+        class="secondary"
+        @click="respond(false)"
+      >
+        {{ t("Cancel", "Отмена") }}
+      </button>
+      <button
+        v-if="stage !== 'done' && !awaitingConfirmation"
         type="button"
         class="primary"
         :disabled="active"
@@ -147,6 +216,7 @@ async function start() {
         {{ t("Select Flipper Zero", "Выбрать Flipper Zero") }}
       </button>
       <button
+        v-if="!awaitingConfirmation"
         type="button"
         class="secondary"
         :disabled="active"

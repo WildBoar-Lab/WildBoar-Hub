@@ -95,20 +95,62 @@ class FlipperCli {
   }
 }
 
-export function matchesFirmware(info: string, asset: ReleaseAsset) {
-  const field = (key: string) =>
-    new RegExp("^" + key + "\\s*:\\s*([^\\r\\n]+)", "m").exec(info)?.[1].trim();
-  const api = field("firmware_api_major") + "." + field("firmware_api_minor");
-  const expected =
-    asset.firmware === "momentum" ? "mntm-" + asset.target : asset.target;
-  return (
-    !!asset.api &&
-    !!asset.target &&
-    ["official", "momentum"].includes(asset.firmware ?? "") &&
-    field("firmware_target") === "7" &&
-    field("firmware_version") === expected &&
-    api === asset.api
-  );
+export function readFirmware(info: string) {
+  const fields = new Map<string, string>();
+  for (const line of info.split(/\r?\n/)) {
+    const match = /^\s*(firmware_[a-z_]+)\s*:\s*(.*?)\s*$/.exec(line);
+    if (match) fields.set(match[1], match[2]);
+  }
+  const version = fields.get("firmware_version");
+  const origin = fields.get("firmware_origin_fork");
+  const major = fields.get("firmware_api_major");
+  const minor = fields.get("firmware_api_minor");
+  const api = major && minor ? major + "." + minor : undefined;
+  const normalized = origin?.toLowerCase();
+  const family =
+    normalized === "official"
+      ? "official"
+      : normalized === "momentum"
+        ? "momentum"
+        : origin
+          ? undefined
+          : version?.startsWith("mntm-")
+            ? "momentum"
+            : version && /^\d+\.\d+\.\d+$/.test(version)
+              ? "official"
+              : undefined;
+  return {
+    origin,
+    version,
+    api,
+    family,
+    target: fields.get("firmware_target"),
+  };
+}
+
+export type DeviceFirmware = ReturnType<typeof readFirmware>;
+
+export function selectFirmwareAsset(
+  firmware: DeviceFirmware,
+  assets: ReleaseAsset[],
+) {
+  if (
+    firmware.target !== "7" ||
+    !firmware.family ||
+    !firmware.api ||
+    !firmware.version
+  )
+    return;
+  return assets.find((asset) => {
+    const version =
+      asset.firmware === "momentum" ? "mntm-" + asset.target : asset.target;
+    return (
+      asset.firmware === firmware.family &&
+      asset.api === firmware.api &&
+      version === firmware.version &&
+      !!asset.sha
+    );
+  });
 }
 
 function storageOkay(response: string) {
@@ -129,12 +171,7 @@ async function verify(cli: FlipperCli, path: string, expected: string) {
     throw new Error("verify");
 }
 
-export async function installViaUsb(
-  port: FlipperPort,
-  asset: ReleaseAsset,
-  progress: (state: InstallState, percent?: number) => void,
-) {
-  progress("fetching");
+async function loadAsset(asset: ReleaseAsset) {
   if (!/^[\w.-]+\.fap$/.test(asset.name) || !asset.sha) throw new Error("file");
   const manifestResponse = await fetch(withBase("/usb/manifest.json"), {
     signal: AbortSignal.timeout(15_000),
@@ -159,6 +196,15 @@ export async function installViaUsb(
   if (hash !== asset.sha || bytes.length !== asset.size)
     throw new Error("file");
 
+  return { bytes, md5: record.md5 as string };
+}
+
+export async function installViaUsb(
+  port: FlipperPort,
+  assets: ReleaseAsset[],
+  progress: (state: InstallState, percent?: number) => void,
+  confirm: (firmware: DeviceFirmware, asset?: ReleaseAsset) => Promise<boolean>,
+) {
   progress("connecting");
   await port.open({ baudRate: 115200 });
   let cli: FlipperCli | undefined;
@@ -167,8 +213,13 @@ export async function installViaUsb(
     cli = new FlipperCli(port);
     await cli.until(prompt);
     progress("checking");
-    if (!matchesFirmware(await cli.command("device_info"), asset))
-      throw new Error("firmware");
+    const firmware = readFirmware(await cli.command("device_info"));
+    const asset = selectFirmwareAsset(firmware, assets);
+    const approved = await confirm(firmware, asset);
+    if (!asset) throw new Error("firmware");
+    if (!approved) return;
+    progress("fetching");
+    const { bytes, md5: assetMd5 } = await loadAsset(asset);
     for (const path of ["/ext/apps", folder]) {
       const result = await cli.command(`storage mkdir "${path}"`);
       if (!/already exist/i.test(result)) storageOkay(result);
@@ -192,7 +243,7 @@ export async function installViaUsb(
       );
     }
     progress("verifying");
-    await verify(cli, pending, record.md5);
+    await verify(cli, pending, assetMd5);
     const existing = await cli.command(`storage stat "${targetPath}"`);
     if (/File, size:/i.test(existing)) {
       const previous = md5(await cli.command(`storage md5 "${targetPath}"`));
@@ -210,7 +261,7 @@ export async function installViaUsb(
     storageOkay(
       await cli.command(`storage rename "${pending}" "${targetPath}"`),
     );
-    await verify(cli, targetPath, record.md5);
+    await verify(cli, targetPath, assetMd5);
     if (backup) await cli.command(`storage remove "${backup}"`).catch(() => {});
     progress("done");
   } catch (error) {

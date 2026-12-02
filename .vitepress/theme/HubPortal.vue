@@ -663,6 +663,16 @@ onUnmounted(() => {
               </select></label
             >
           </div>
+          <UsbInstall
+            v-if="
+              release?.assets.some(
+                (asset) => asset.firmware && asset.api && asset.sha,
+              )
+            "
+            :key="chosen"
+            :assets="release.assets"
+            :ru="ru"
+          />
           <p v-if="!assets.length">
             {{
               t(
@@ -689,11 +699,6 @@ onUnmounted(() => {
                 @click="mascotEvent('download')"
                 >{{ t("Download FAP", "Скачать FAP") }}</a
               >
-              <UsbInstall
-                v-if="a.firmware && a.api && a.sha"
-                :asset="a"
-                :ru="ru"
-              />
             </div>
           </article>
           <p class="muted">
