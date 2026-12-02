@@ -1,6 +1,7 @@
 import { defineConfig } from "vitepress";
 import projects from "../data/projects.json";
-const origin = "https://wildboar-lab.github.io";
+import site from "../data/site.json";
+const { origin, base } = site;
 const docs = (ru: boolean) =>
   [
     ["guide", "Getting started", "Начало работы"],
@@ -34,6 +35,7 @@ const sidebar = (ru: boolean) => {
 export default defineConfig({
   title: "WildBoar Hub",
   description: "Open-source engineering tools for Flipper devices.",
+  base,
   cleanUrls: true,
   srcExclude: ["README.md"],
   appearance: "dark",
@@ -41,16 +43,23 @@ export default defineConfig({
   head: [
     [
       "link",
-      { rel: "icon", href: "/media/github-avatar.png", type: "image/png" },
+      {
+        rel: "icon",
+        href: base + "media/github-avatar.png",
+        type: "image/png",
+      },
     ],
     ["meta", { property: "og:site_name", content: "WildBoar Hub" }],
-    ["meta", { property: "og:image", content: origin + "/media/social.png" }],
+    [
+      "meta",
+      { property: "og:image", content: origin + base + "media/social.png" },
+    ],
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
   ],
   transformHead({ pageData }) {
     const url =
       origin +
-      "/" +
+      base +
       pageData.relativePath
         .replace(/(^|\/)index\.md$/, "$1")
         .replace(/\.md$/, "");

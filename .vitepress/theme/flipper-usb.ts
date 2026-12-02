@@ -1,3 +1,5 @@
+import { withBase } from "vitepress";
+
 export interface FlipperPort {
   readable: ReadableStream<Uint8Array<ArrayBuffer>> | null;
   writable: WritableStream<Uint8Array<ArrayBuffer>> | null;
@@ -134,7 +136,7 @@ export async function installViaUsb(
 ) {
   progress("fetching");
   if (!/^[\w.-]+\.fap$/.test(asset.name) || !asset.sha) throw new Error("file");
-  const manifestResponse = await fetch("/usb/manifest.json", {
+  const manifestResponse = await fetch(withBase("/usb/manifest.json"), {
     signal: AbortSignal.timeout(15_000),
   });
   if (!manifestResponse.ok) throw new Error("file");
@@ -142,9 +144,12 @@ export async function installViaUsb(
   const record = manifest[asset.name];
   if (record?.sha !== asset.sha || !/^[a-f0-9]{32}$/.test(record.md5))
     throw new Error("file");
-  const response = await fetch("/usb/" + encodeURIComponent(asset.name), {
-    signal: AbortSignal.timeout(15_000),
-  });
+  const response = await fetch(
+    withBase("/usb/" + encodeURIComponent(asset.name)),
+    {
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
   if (!response.ok) throw new Error("file");
   const bytes = new Uint8Array(await response.arrayBuffer());
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));

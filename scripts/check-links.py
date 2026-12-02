@@ -1,8 +1,10 @@
+import json
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(".vitepress/dist")
+BASE = json.loads(Path("data/site.json").read_text())["base"]
 
 
 class Document(HTMLParser):
@@ -24,12 +26,15 @@ class Document(HTMLParser):
 docs = {path: Document(path) for path in ROOT.rglob("*.html")}
 errors = []
 for file, doc in docs.items():
-    source = "/" + file.relative_to(ROOT).as_posix()
+    source = BASE + file.relative_to(ROOT).as_posix()
     for link in doc.links:
         if link.startswith(("http:", "https:", "//", "mailto:", "data:", "javascript:")):
             continue
         address = urlsplit(urljoin(source, link))
-        local = ROOT / unquote(address.path.lstrip("/"))
+        if not address.path.startswith(BASE):
+            errors.append(f"{source}: {link} (outside deployment path)")
+            continue
+        local = ROOT / unquote(address.path[len(BASE):])
         candidates = (local, local / "index.html", local.with_suffix(".html")) if local.name else (local / "index.html",)
         found = next((path for path in candidates if path.is_file()), None)
         if not found or (address.fragment and found in docs and unquote(address.fragment) not in docs[found].ids):

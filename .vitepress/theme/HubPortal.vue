@@ -9,7 +9,9 @@ import seed from "../../data/catalog.json";
 import projects from "../../data/projects.json";
 const { lang, frontmatter } = useData();
 const route = useRoute();
-const ru = computed(() => lang.value === "ru" || route.path.startsWith("/ru/"));
+const ru = computed(
+  () => lang.value === "ru" || route.path.startsWith(withBase("/ru/")),
+);
 const t = (en: string, local: string) => (ru.value ? local : en);
 const url = (path: string) => withBase((ru.value ? "/ru" : "") + path);
 const kind = computed(() =>
@@ -348,8 +350,12 @@ onUnmounted(() => {
         <div class="grid">
           <article class="panel project-card">
             <div class="card-label">
-              <img src="/media/mark.png" width="40" height="40" alt="" /><span
-                >Flipper Zero</span
+              <img
+                :src="withBase('/media/mark.png')"
+                width="40"
+                height="40"
+                alt=""
+              /><span>Flipper Zero</span
               ><span class="chip">{{ latest?.version ?? "—" }}</span>
             </div>
             <h3>WildBoar Lab</h3>
@@ -542,9 +548,12 @@ onUnmounted(() => {
         <div class="grid">
           <article v-for="p in catalog" :key="p.id" class="panel project-card">
             <div class="card-label">
-              <img :src="p.icon" width="40" height="40" alt="" /><span>{{
-                p.device
-              }}</span
+              <img
+                :src="withBase(p.icon)"
+                width="40"
+                height="40"
+                alt=""
+              /><span>{{ p.device }}</span
               ><span class="chip">{{
                 localized(statuses, statusNames, p.status)
               }}</span>
@@ -559,7 +568,7 @@ onUnmounted(() => {
               ><img
                 class="screen"
                 loading="lazy"
-                :src="p.screens[0].src"
+                :src="withBase(p.screens[0].src)"
                 :alt="p.screens[0].label"
                 width="512"
                 height="256"
@@ -615,10 +624,10 @@ onUnmounted(() => {
             <a
               v-for="screen in ['calc', 'scan']"
               :key="screen"
-              :href="'/media/wildboar-lab-' + screen + '.png'"
+              :href="withBase('/media/wildboar-lab-' + screen + '.png')"
               ><img
                 class="screen"
-                :src="'/media/wildboar-lab-' + screen + '.png'"
+                :src="withBase('/media/wildboar-lab-' + screen + '.png')"
                 loading="lazy"
                 width="512"
                 height="256"

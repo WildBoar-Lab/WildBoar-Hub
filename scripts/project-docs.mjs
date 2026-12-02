@@ -3,6 +3,9 @@ import { posix } from "node:path";
 import MarkdownIt from "markdown-it";
 
 const root = new URL("../", import.meta.url);
+const site = JSON.parse(
+  await readFile(new URL("data/site.json", root), "utf8"),
+);
 const snapshotFile = new URL("data/project-docs.json", root);
 const projects = JSON.parse(
   await readFile(new URL("data/projects.json", root), "utf8"),
@@ -109,7 +112,7 @@ for (const project of projects.filter((project) => project.docs)) {
       const html = render(doc.content, {
         path: posix.normalize(page.path),
         pages,
-        base,
+        base: site.base.slice(0, -1) + base,
         blob,
         raw,
       });

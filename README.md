@@ -35,7 +35,7 @@ Configure the source branch and Markdown files under `docs` in `data/projects.js
 
 ## Publish
 
-Use the organization repository `WildBoar-Lab/wildboar-lab.github.io`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow builds on updates to `main`, refreshes release data daily and accepts manual runs. Another repository can dispatch a `wildboar-release` event with a credential having Contents write access to the hub repository.
+Use the organization repository `WildBoar-Lab/WildBoar-Hub`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow builds on updates to `main`, refreshes release data daily and accepts manual runs. Another repository can dispatch a `wildboar-release` event with a credential having Contents write access to the hub repository.
 
 ## Art and license
 
