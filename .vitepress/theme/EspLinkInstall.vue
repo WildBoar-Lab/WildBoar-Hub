@@ -113,10 +113,9 @@ async function install() {
 </script>
 
 <template>
-  <button v-if="supported" class="primary" type="button" @click="dialog?.showModal()">
+  <button class="primary" type="button" :disabled="!supported" @click="dialog?.showModal()">
     {{ t("Flash ESP32 via USB", "Прошить ESP32 по USB") }}
   </button>
-  <p v-else class="muted">{{ t("Use desktop Chrome or Edge for USB flashing.", "Для прошивки по USB открой сайт в Chrome или Edge на компьютере.") }}</p>
   <dialog ref="dialog" class="panel terminal usb-dialog" @cancel="cancel">
     <h3>{{ t("Install WildBoar Link on ESP32", "Установка WildBoar Link на ESP32") }}</h3>
     <p>{{ t("Unplug the Flipper 5 V lead before connecting the ESP32 by USB. Check the board label, since the browser can verify the chip and memory but cannot identify the carrier board.", "Отсоедини провод 5 В от Flipper перед подключением ESP32 по USB. Сверь маркировку платы. Браузер может определить чип и память, а модель платы нужно подтвердить по маркировке.") }}</p>

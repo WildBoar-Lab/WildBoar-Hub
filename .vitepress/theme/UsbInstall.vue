@@ -134,12 +134,17 @@ async function start() {
 </script>
 <template>
   <button
-    v-if="supported"
-    class="secondary"
+    v-if="supported || app === 'link'"
+    :class="app === 'link' ? 'primary' : 'secondary'"
     type="button"
+    :disabled="!supported"
     @click="dialog?.showModal()"
   >
-    {{ t("Install via USB", "Установить через USB") }}
+    {{
+      app === "link"
+        ? t("Install on Flipper via USB", "Установить на Flipper по USB")
+        : t("Install via USB", "Установить через USB")
+    }}
   </button>
   <p v-else class="muted">
     {{

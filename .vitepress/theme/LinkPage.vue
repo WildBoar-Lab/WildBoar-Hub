@@ -59,6 +59,22 @@ const modules = [
     <a :href="source + '/issues'">{{ t("Issues", "Сообщить об ошибке") }}</a>
   </div>
 
+  <section id="usb-install" class="section panel">
+    <h2>{{ t("Install directly over USB", "Установка напрямую по USB") }}</h2>
+    <p>
+      {{
+        t(
+          "Connect one device with a USB data cable and use Chrome or Edge on a computer.",
+          "Подключи одно устройство кабелем с передачей данных и открой сайт в Chrome или Edge на компьютере.",
+        )
+      }}
+    </p>
+    <div class="actions">
+      <UsbInstall :assets="assets.flipper" app="link" :ru="ru" />
+      <EspLinkInstall :boards="assets.boards" :ru="ru" />
+    </div>
+  </section>
+
   <section class="section">
     <h2>{{ t("On Flipper Zero", "На Flipper Zero") }}</h2>
     <div class="grid">
@@ -112,7 +128,6 @@ const modules = [
         </select>
       </label>
     </div>
-    <UsbInstall :assets="assets.flipper" app="link" :ru="ru" />
     <article v-if="selected" class="asset">
       <h3>{{ selected.name }}</h3>
       <p>
@@ -129,6 +144,9 @@ const modules = [
       <div class="actions">
         <a class="primary" :href="withBase(selected.local.path)" download>{{
           t("Download FAP", "Скачать FAP")
+        }}</a>
+        <a class="secondary" href="#usb-install">{{
+          t("Install over USB", "Установить по USB")
         }}</a>
       </div>
     </article>
@@ -153,7 +171,9 @@ const modules = [
       }}
     </p>
     <div class="actions">
-      <EspLinkInstall :boards="assets.boards" :ru="ru" />
+      <a class="secondary" href="#usb-install">{{
+        t("Install over USB", "Установить по USB")
+      }}</a>
       <a
         class="secondary"
         :href="download('wildboar-link-' + version + '.zip')"
