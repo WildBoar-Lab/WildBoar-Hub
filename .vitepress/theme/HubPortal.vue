@@ -26,6 +26,7 @@ const mode = computed<State>(
         home: "idle",
         catalog: "curious",
         lab: "radio",
+        link: "radio",
         os: "root",
         missing: "searching",
       }) as Record<string, State>
@@ -46,7 +47,7 @@ async function refreshStatistics() {
   refreshFailed.value = false;
   try {
     const data = await Promise.all(
-      projects.map(async (p) => {
+      projects.filter((p) => p.repo).map(async (p) => {
         const response = await fetch("https://api.github.com/repos/" + p.repo, {
           signal: AbortSignal.timeout(5000),
         });
@@ -77,7 +78,7 @@ async function refreshStatistics() {
 const entries = projects.map((p) => ({
   ...p,
   ...snapshot.projects.find((x) => x.id === p.id),
-  url: "https://github.com/" + p.repo,
+  url: p.repo ? "https://github.com/" + p.repo : undefined,
 }));
 const lab = entries.find((p) => p.id === "wildboar-lab")!;
 const releases = lab.releases ?? [];
@@ -364,6 +365,15 @@ onUnmounted(() => {
           </article>
           <article class="panel project-card">
             <div class="card-label">
+              <img :src="withBase('/media/wildboar-link-network.png')" width="40" height="40" alt="" />
+              <span>Flipper Zero</span>
+            </div>
+            <h3>WildBoar Link</h3>
+            <p>{{ t("Wi-Fi, BLE and network diagnostics with ESP32-S3.", "Wi-Fi, BLE и диагностика сети с ESP32-S3.") }}</p>
+            <a class="secondary" :href="url('/apps/wildboar-link#downloads')">{{ t("Get WildBoar Link", "Скачать WildBoar Link") }}</a>
+          </article>
+          <article class="panel project-card">
+            <div class="card-label">
               <span class="terminal-mark" aria-hidden="true">&gt;_</span
               ><span>Flipper One</span
               ><span class="chip">{{ t("Planned", "В планах") }}</span>
@@ -442,7 +452,7 @@ onUnmounted(() => {
           <p class="kicker">
             <span></span
             >{{
-              kind === "lab"
+              (kind === "lab" || kind === "link")
                 ? "FLIPPER ZERO"
                 : kind === "os"
                   ? "FLIPPER ONE"
@@ -455,7 +465,9 @@ onUnmounted(() => {
                 ? t("App Catalog", "Каталог приложений")
                 : kind === "lab"
                   ? "WildBoar Lab"
-                  : kind === "os"
+                  : kind === "link"
+                    ? "WildBoar Link"
+                    : kind === "os"
                     ? "WildBoar OS"
                     : "404"
             }}
@@ -472,7 +484,9 @@ onUnmounted(() => {
                       "Electronics and receive-only Sub-GHz tools for Flipper Zero.",
                       "Инструменты электроники и приёма Sub-GHz для Flipper Zero.",
                     )
-                  : kind === "os"
+                  : kind === "link"
+                    ? t("Wi-Fi, BLE and network diagnostics.", "Wi-Fi, BLE и диагностика сети.")
+                    : kind === "os"
                     ? "Born to root."
                     : t(
                         "This page went off the trail.",
@@ -564,11 +578,12 @@ onUnmounted(() => {
                 width="512"
                 height="256"
             /></a>
-            <p>
+            <p v-if="p.localVersion">{{ p.localVersion }}</p>
+            <p v-else>
               {{ p.releases?.find((r) => !r.beta)?.version }} ·
               {{ date(p.releases?.find((r) => !r.beta)?.date) }}
             </p>
-            <p>
+            <p v-if="p.repo">
               {{ downloads(p) }} {{ t("FAP downloads", "загрузок FAP") }} ·
               {{ starCount(p) ?? "—" }} {{ t("stars", "звёзд") }}
             </p>
@@ -596,6 +611,9 @@ onUnmounted(() => {
           </article>
         </div>
       </template>
+      <section v-else-if="kind === 'link'" class="section panel vp-doc">
+        <Content />
+      </section>
       <template v-else-if="kind === 'lab'">
         <div class="actions">
           <a class="primary" href="#downloads">{{

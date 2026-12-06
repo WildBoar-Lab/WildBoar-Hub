@@ -24,7 +24,7 @@ const sidebar = (ru: boolean) => {
         .filter((project) => project.docs)
         .map((project) => ({
           text: project.name,
-          items: project.docs.pages
+          items: (project.docs?.pages ?? [])
             .filter((page) => !page.id.startsWith("catalog-"))
             .map((page) => ({
               text: ru ? page.ru : page.title,

@@ -31,7 +31,7 @@ async function api(route, paginate = false) {
 try {
   const repositories = await api("/orgs/WildBoar-Lab/repos", true);
   const data = await Promise.all(
-    projects.map(async (p) => {
+    projects.filter((p) => p.repo).map(async (p) => {
       const route = "/repos/" + p.repo;
       const [repo, releases, tags, issues] = await Promise.all([
         api(route),
