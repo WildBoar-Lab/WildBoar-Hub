@@ -62,22 +62,6 @@ const modules = [
     <a :href="source + '/issues'">{{ t("Issues", "Сообщить об ошибке") }}</a>
   </div>
 
-  <section id="usb-install" class="section panel">
-    <h2>{{ t("Install directly over USB", "Установка напрямую по USB") }}</h2>
-    <p>
-      {{
-        t(
-          "Connect one device with a USB data cable and use Chrome or Edge on a computer.",
-          "Подключи одно устройство кабелем с передачей данных и открой сайт в Chrome или Edge на компьютере.",
-        )
-      }}
-    </p>
-    <div class="actions">
-      <UsbInstall :assets="assets.flipper" app="link" :ru="ru" />
-      <EspLinkInstall :boards="assets.boards" :ru="ru" />
-    </div>
-  </section>
-
   <section class="section">
     <h2>{{ t("On Flipper Zero", "На Flipper Zero") }}</h2>
     <div class="grid">
@@ -109,8 +93,8 @@ const modules = [
     <p>
       {{
         t(
-          "Choose the exact firmware installed on your Flipper Zero. USB installation can identify it automatically.",
-          "Выбери точную прошивку Flipper Zero. Установщик USB может определить её автоматически.",
+          "Choose your Flipper firmware for a FAP download. For automatic detection and USB installation, use a data cable and Chrome or Edge.",
+          "Выбери прошивку Flipper для загрузки FAP. Для автоопределения и установки по USB используй кабель с передачей данных и Chrome или Edge.",
         )
       }}
     </p>
@@ -144,13 +128,11 @@ const modules = [
       <p class="checksum">
         SHA-256 <code>{{ selected.sha }}</code>
       </p>
-      <div class="actions">
+      <div id="usb-install" class="actions">
         <a class="primary" :href="withBase(selected.local.path)" download>{{
           t("Download FAP", "Скачать FAP")
         }}</a>
-        <a class="secondary" href="#usb-install">{{
-          t("Install over USB", "Установить по USB")
-        }}</a>
+        <UsbInstall :assets="assets.flipper" app="link" :ru="ru" />
       </div>
     </article>
     <p class="muted">
@@ -174,9 +156,7 @@ const modules = [
       }}
     </p>
     <div class="actions">
-      <a class="secondary" href="#usb-install">{{
-        t("Install over USB", "Установить по USB")
-      }}</a>
+      <EspLinkInstall :boards="assets.boards" :ru="ru" />
       <a
         class="secondary"
         :href="download('wildboar-link-' + version + '.zip')"
