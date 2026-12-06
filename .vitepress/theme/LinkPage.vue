@@ -55,6 +55,9 @@ const modules = [
     <a class="secondary" href="#installation">{{
       t("Installation", "Установка")
     }}</a>
+    <a :href="withBase((ru ? '/ru' : '') + '/docs/wildboar-link')">{{
+      t("Documentation", "Документация")
+    }}</a>
     <a :href="source">{{ t("Source", "Исходники") }}</a>
     <a :href="source + '/issues'">{{ t("Issues", "Сообщить об ошибке") }}</a>
   </div>

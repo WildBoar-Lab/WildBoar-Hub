@@ -20,6 +20,17 @@ const sidebar = (ru: boolean) => {
   return {
     [prefix + "/docs/"]: [
       { text: ru ? "Руководства портала" : "Hub guides", items: docs(ru) },
+      {
+        text: "WildBoar Link",
+        items: [
+          {
+            text: ru
+              ? "Установка и сборка модуля"
+              : "Install and build a module",
+            link: prefix + "/docs/wildboar-link",
+          },
+        ],
+      },
       ...projects
         .filter((project) => project.docs)
         .map((project) => ({
