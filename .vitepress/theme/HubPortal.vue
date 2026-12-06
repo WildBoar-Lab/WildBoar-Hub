@@ -496,10 +496,7 @@ onUnmounted(() => {
             }}
           </p>
         </div>
-        <div v-if="kind === 'link'" class="small-field">
-          <img :src="withBase('/media/wildboar-link-network.png')" width="128" height="128" alt="WildBoar Link antenna mark" />
-        </div>
-        <div v-else class="small-field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
+        <div class="small-field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
       </header>
       <template v-if="kind === 'catalog'">
         <div class="filters panel">
