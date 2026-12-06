@@ -1,27 +1,28 @@
 {
+  "version": "1.0.0-rc.1",
   "flipper": [
     {
       "name": "wildboar_link_official_1.5.1.fap",
-      "sha": "ebc72185b655557bcced6424e4c08b9e0b7f5c1a5d160bccddfdb7f109a97158",
-      "size": 72688,
+      "sha": "38c115f6727851a08651d41dec906bf9880d2adf6abad05e7e4329017a379474",
+      "size": 72692,
       "api": "88.2",
       "target": "1.5.1",
       "firmware": "official",
       "local": {
-        "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_official_1.5.1.fap",
-        "md5": "cb3d56cf218014e08e62d0c4953d8db0"
+        "path": "/downloads/wildboar-link/1.0.0-rc.1/wildboar_link_official_1.5.1.fap",
+        "md5": "86e2a9fa5c7d195361160a09e9ec7b42"
       }
     },
     {
       "name": "wildboar_link_momentum_mntm-012.fap",
-      "sha": "9b52e2791f60676ebdb78ad4cb9f3139932d797f8053ce730f37f3952d54f906",
-      "size": 72688,
+      "sha": "3e7106fb965d473117808098174a14a7a2edfdeca66581fcd8223f7d3fe74d46",
+      "size": 72692,
       "api": "87.1",
       "target": "012",
       "firmware": "momentum",
       "local": {
-        "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_momentum_mntm-012.fap",
-        "md5": "6608732d754311a5e290aad177afda3f"
+        "path": "/downloads/wildboar-link/1.0.0-rc.1/wildboar_link_momentum_mntm-012.fap",
+        "md5": "f0d60e711db8f55c1f6b5d2c39b4a5dc"
       }
     }
   ],
@@ -29,18 +30,18 @@
     {
       "name": "Freenove FNK0085 N8R8",
       "psram": true,
-      "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_esp32s3_full_flash.bin",
-      "size": 1489392,
-      "sha": "cb2c243648885f427693aa803c7ce02e85539b70ecd76e2fbfa3f6175b826d80",
-      "md5": "7c338d8997fa8ca33979e24077a41d98"
+      "path": "/downloads/wildboar-link/1.0.0-rc.1/wildboar_link_esp32s3_full_flash.bin",
+      "size": 1489088,
+      "sha": "d86e05920525d47767f842d65990542aa33e76e9f01c778c446cdca3860a7279",
+      "md5": "1385e6428e879fbc984e92ea4ad2921f"
     },
     {
       "name": "Espressif DevKitC-1 v1.0 N8",
       "psram": false,
-      "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_esp32s3_devkitc1_n8_full_flash.bin",
+      "path": "/downloads/wildboar-link/1.0.0-rc.1/wildboar_link_esp32s3_devkitc1_n8_full_flash.bin",
       "size": 1485888,
-      "sha": "031bde30340a2e94bad7da1e0c6d9c4ddca5b78ac14a162b81cdb776aef51b39",
-      "md5": "362c78754009d6a9355c384684ce6bf9"
+      "sha": "c50bac62e05ebe73e461850df050fe93de6050087bf681c20f6ee4ebea76cf3e",
+      "md5": "30f76e2ad849a9dbb668c3b48a7c5497"
     }
   ]
 }

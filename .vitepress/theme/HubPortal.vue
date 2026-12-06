@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
 import UsbInstall from "./UsbInstall.vue";
 import LinkPage from "./LinkPage.vue";
+import AppScreens from "./AppScreens.vue";
+import { siteViewBadge } from "./site-views";
 import WildBoarMascot from "./WildBoarMascot.vue";
 import { mascotEvent } from "./MascotEventBus";
 import type { State } from "./MascotDialogues";
@@ -35,46 +37,72 @@ const mode = computed<State>(
 );
 const org = "https://github.com/WildBoar-Lab";
 const snapshot = seed;
-const starRefresh = ref<Record<string, number>>({});
+type GitHubStats = { stars: number; downloads: number; pushed: string };
+const githubRefresh = ref<Record<string, GitHubStats>>({});
 const refreshAt = ref<string>();
 const refreshing = ref(false);
 const refreshFailed = ref(false);
-const cacheKey = "wb-github-stars";
+const cacheKey = "wb-github-stats";
 const starCount = (p: { id: string; stars?: number }) =>
-  starRefresh.value[p.id] ?? p.stars;
+  githubRefresh.value[p.id]?.stars ?? p.stars;
+
+async function readGitHub<T>(path: string): Promise<T> {
+  const response = await fetch("https://api.github.com/repos/" + path, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error("GitHub HTTP " + response.status);
+  return response.json();
+}
+
+async function githubDownloads(repo: string) {
+  type Release = { draft: boolean; assets: { name: string; download_count: number }[] };
+  let total = 0;
+  for (let page = 1; ; ++page) {
+    const releases = await readGitHub<Release[]>(`${repo}/releases?per_page=100&page=${page}`);
+    for (const release of releases) {
+      if (release.draft) continue;
+      for (const asset of release.assets) {
+        if (asset.name.endsWith(".fap")) total += asset.download_count;
+      }
+    }
+    if (releases.length < 100) return total;
+  }
+}
+
 async function refreshStatistics() {
-  if (refreshing.value || refreshAt.value || refreshFailed.value) return;
+  if (refreshing.value || refreshAt.value) return;
   refreshing.value = true;
   refreshFailed.value = false;
-  try {
-    const data = await Promise.all(
-      projects.filter((p) => p.repo).map(async (p) => {
-        const response = await fetch("https://api.github.com/repos/" + p.repo, {
-          signal: AbortSignal.timeout(5000),
-        });
-        if (!response.ok) throw new Error("GitHub HTTP " + response.status);
-        const item = await response.json();
-        if (!Number.isInteger(item.stargazers_count))
-          throw new Error("Unexpected repository metadata");
-        return [p.id, item.stargazers_count];
-      }),
-    );
-    starRefresh.value = Object.fromEntries(data);
+  const results = await Promise.allSettled(
+    projects.filter((p) => p.repo).map(async (p) => {
+      const [item, downloads] = await Promise.all([
+        readGitHub<{ stargazers_count: number; pushed_at: string }>(p.repo!),
+        githubDownloads(p.repo!),
+      ]);
+      if (!Number.isSafeInteger(item.stargazers_count) || !Number.isSafeInteger(downloads))
+        throw new Error("Unexpected GitHub statistics");
+      return [p.id, { stars: item.stargazers_count, downloads, pushed: item.pushed_at }] as const;
+    }),
+  );
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      const [id, counts] = result.value;
+      githubRefresh.value[id] = counts;
+    } else {
+      refreshFailed.value = true;
+    }
+  }
+  if (refreshFailed.value) {
+    mascotEvent(navigator.onLine ? "error" : "offline");
+  } else {
     refreshAt.value = new Date().toISOString();
     try {
-      sessionStorage.setItem(
-        cacheKey,
-        JSON.stringify({ stars: starRefresh.value, at: refreshAt.value }),
-      );
+      sessionStorage.setItem(cacheKey, JSON.stringify({ stats: githubRefresh.value, at: refreshAt.value }));
     } catch {
       /* Cache is optional. */
     }
-  } catch {
-    refreshFailed.value = true;
-    mascotEvent(navigator.onLine ? "error" : "offline");
-  } finally {
-    refreshing.value = false;
   }
+  refreshing.value = false;
 }
 const entries = projects.map((p) => ({
   ...p,
@@ -82,7 +110,15 @@ const entries = projects.map((p) => ({
   url: p.repo ? "https://github.com/" + p.repo : undefined,
 }));
 const lab = entries.find((p) => p.id === "wildboar-lab")!;
+const link = entries.find((p) => p.id === "wildboar-link")!;
 const releases = lab.releases ?? [];
+const recentReleases = entries.flatMap((project) =>
+  (project.releases ?? []).map((release) => ({ ...release, project: project.name })),
+).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 3);
+const lastPush = computed(() =>
+  entries.map((project) => githubRefresh.value[project.id]?.pushed ?? project.pushed ?? "")
+    .sort().at(-1),
+);
 const latest = releases.find((r) => !r.beta);
 const chosen = ref(latest?.version ?? releases[0]?.version ?? "");
 const firmware = ref("official");
@@ -122,12 +158,12 @@ const categoryNames = [
   "Прошивки",
   "Эксперименты",
 ];
-const statuses = ["Stable", "Beta", "Experimental", "In development"];
-const statusNames = ["Стабильная", "Бета", "Экспериментальная", "В разработке"];
+const statuses = ["Stable", "Release candidate", "Beta", "Experimental", "In development"];
+const statusNames = ["Стабильная", "Релиз-кандидат", "Бета", "Экспериментальная", "В разработке"];
 const localized = (set: string[], translations: string[], value: string) =>
   ru.value ? (translations[set.indexOf(value)] ?? value) : value;
 const downloads = (p: typeof lab) =>
-  (p.releases ?? []).reduce(
+  githubRefresh.value[p.id]?.downloads ?? (p.releases ?? []).reduce(
     (n, r) => n + r.assets.reduce((m, a) => m + a.downloads, 0),
     0,
   );
@@ -265,7 +301,7 @@ onMounted(() => {
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? "null");
     if (cached && Date.now() - Date.parse(cached.at) < 900_000) {
-      starRefresh.value = cached.stars;
+      githubRefresh.value = cached.stats;
       refreshAt.value = cached.at;
     }
   } catch {
@@ -323,7 +359,7 @@ onUnmounted(() => {
               .reduce((total, project) => total + downloads(project), 0)
               .toLocaleString(lang)
           }}</strong>
-          {{ t("FAP downloads", "загрузок FAP") }}
+          {{ t("GitHub FAP downloads", "загрузок FAP с GitHub") }}
         </li>
         <li>
           <strong>{{
@@ -333,7 +369,15 @@ onUnmounted(() => {
           }}</strong>
           {{ t("GitHub stars", "звёзд GitHub") }}
         </li>
-        <li>{{ t("Site views unavailable", "Нет данных о просмотрах") }}</li>
+        <li v-if="siteViewBadge">
+          <img
+            class="site-view-badge"
+            :src="siteViewBadge"
+            :alt="t('Site views', 'Просмотры сайта')"
+            height="20"
+            referrerpolicy="no-referrer"
+          />
+        </li>
       </ul>
       <section class="section">
         <div class="section-head">
@@ -368,6 +412,7 @@ onUnmounted(() => {
             <div class="card-label">
               <img :src="withBase('/media/wildboar-link-network.png')" width="40" height="40" alt="" />
               <span>Flipper Zero</span>
+              <span class="chip">{{ link.localVersion }}</span>
             </div>
             <h3>WildBoar Link</h3>
             <p>{{ t("Wi-Fi, BLE and network diagnostics with ESP32-S3.", "Wi-Fi, BLE и диагностика сети с ESP32-S3.") }}</p>
@@ -398,8 +443,8 @@ onUnmounted(() => {
         <div>
           <h2>{{ t("Latest updates", "Обновления") }}</h2>
           <ul class="updates">
-            <li v-for="r in releases.slice(0, 3)" :key="r.version">
-              <a :href="r.url">WildBoar Lab {{ r.version }}</a
+            <li v-for="r in recentReleases" :key="r.url">
+              <a :href="r.url">{{ r.project }} {{ r.version }}</a
               ><span>{{ date(r.date) }}</span>
             </li>
           </ul>
@@ -407,30 +452,30 @@ onUnmounted(() => {
             {{ t("Data updated", "Данные обновлены") }}
             {{ date(snapshot.updated) }} ·
             {{ t("Last code push", "Последнее обновление кода") }}
-            {{ date(lab.pushed) }}
+            {{ date(lastPush) }}
           </p>
           <button
             class="secondary"
             type="button"
-            :disabled="refreshing || !!refreshAt || refreshFailed"
+            :disabled="refreshing || !!refreshAt"
             @click="refreshStatistics"
           >
             {{
               refreshing
                 ? t("Refreshing…", "Обновляю…")
-                : t("Refresh GitHub stars", "Обновить звёзды GitHub")
+                : t("Refresh GitHub stats", "Обновить статистику GitHub")
             }}
           </button>
           <p v-if="refreshFailed" class="muted" role="status">
             {{
               t(
-                "GitHub unavailable. Showing saved data.",
-                "GitHub недоступен. Показаны сохранённые данные.",
+                "Some GitHub statistics could not be refreshed.",
+                "Часть статистики GitHub не удалось обновить.",
               )
             }}
           </p>
           <p v-else-if="refreshAt" class="muted" role="status">
-            {{ t("Stars refreshed", "Звёзды обновлены") }} {{ date(refreshAt) }}
+            {{ t("GitHub statistics refreshed", "Статистика GitHub обновлена") }} {{ date(refreshAt) }}
           </p>
         </div>
         <div>
@@ -473,6 +518,7 @@ onUnmounted(() => {
                     : "404"
             }}
           </h1>
+          <p v-if="kind === 'link'" class="chip">{{ t("Version", "Версия") }} {{ link.localVersion }}</p>
           <p class="intro">
             {{
               kind === "catalog"
@@ -570,22 +616,14 @@ onUnmounted(() => {
             <p>
               {{ t(p.description.en, p.description.ru) }}
             </p>
-            <a v-if="p.screens[0]" :href="url('/apps/' + p.id)"
-              ><img
-                class="screen"
-                loading="lazy"
-                :src="withBase(p.screens[0].src)"
-                :alt="p.screens[0].label"
-                width="512"
-                height="256"
-            /></a>
-            <p v-if="p.localVersion">{{ p.localVersion }}</p>
+            <AppScreens :screens="p.screens" :app-href="url('/apps/' + p.id)" :ru="ru" />
+            <p v-if="p.localVersion">{{ t("Version", "Версия") }} {{ p.localVersion }}</p>
             <p v-else>
               {{ p.releases?.find((r) => !r.beta)?.version }} ·
               {{ date(p.releases?.find((r) => !r.beta)?.date) }}
             </p>
             <p v-if="p.repo">
-              {{ downloads(p) }} {{ t("FAP downloads", "загрузок FAP") }} ·
+              {{ downloads(p) }} {{ t("GitHub FAP downloads", "загрузок FAP с GitHub") }} ·
               {{ starCount(p) ?? "—" }} {{ t("stars", "звёзд") }}
             </p>
             <p class="muted">

@@ -66,15 +66,24 @@
     "repo": "WildBoar-Lab/WildBoar-Link",
     "name": "WildBoar Link",
     "device": "Flipper Zero",
-    "status": "Experimental",
+    "status": "Release candidate",
     "categories": ["Utilities", "Radio & RF"],
     "api": {
       "1.5.1": "88.2",
       "012": "87.1"
     },
     "icon": "/media/wildboar-link-network.png",
-    "screens": [],
-    "localVersion": "0.9.9-dev",
+    "screens": [
+      {
+        "label": "Wi-Fi Networks",
+        "src": "/media/wildboar-link-wifi-preview.png"
+      },
+      {
+        "label": "Network Tools",
+        "src": "/media/wildboar-link-tools-preview.png"
+      }
+    ],
+    "localVersion": "1.0.0-rc.1",
     "description": {
       "en": "Wi-Fi, BLE and network diagnostics with an external ESP32-S3.",
       "ru": "Wi-Fi, BLE и диагностика сети с внешней ESP32-S3."

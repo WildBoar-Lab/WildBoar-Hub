@@ -8,7 +8,7 @@ import assets from "../../data/link-release.json";
 const props = defineProps<{ ru: boolean }>();
 const t = (en: string, ru: string) => (props.ru ? ru : en);
 const source = "https://github.com/WildBoar-Lab/WildBoar-Link";
-const version = "0.9.9-dev";
+const version = assets.version;
 const download = (name: string) =>
   withBase(`/downloads/wildboar-link/${version}/${name}`);
 const firmware = ref("official");
@@ -103,7 +103,7 @@ const modules = [
         >{{ t("Version", "Версия") }}
         <select>
           <option>
-            {{ version }} · {{ t("prerelease", "предварительная версия") }}
+            {{ version }}
           </option>
         </select>
       </label>
@@ -129,9 +129,14 @@ const modules = [
         SHA-256 <code>{{ selected.sha }}</code>
       </p>
       <div id="usb-install" class="actions">
-        <a class="primary" :href="withBase(selected.local.path)" download>{{
-          t("Download FAP", "Скачать FAP")
-        }}</a>
+        <a
+          class="primary"
+          :href="
+            source + '/releases/download/v' + version + '/' + selected.name
+          "
+          download
+          >{{ t("Download FAP", "Скачать FAP") }}</a
+        >
         <UsbInstall :assets="assets.flipper" app="link" :ru="ru" />
       </div>
     </article>

@@ -635,3 +635,31 @@ summary:focus-visible {
     align-self: center;
   }
 }
+
+.app-screens {
+  margin: 0;
+}
+.app-screens figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--wb-muted);
+  font-family: var(--wb-mono);
+}
+.screen-controls {
+  display: flex;
+  gap: 0.35rem;
+}
+.screen-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--wb-line);
+  color: var(--wb-accent);
+  font-size: 1.3rem;
+}
+.site-view-badge {
+  display: block;
+  height: 20px;
+  width: auto;
+}

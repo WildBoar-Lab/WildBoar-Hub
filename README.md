@@ -40,3 +40,7 @@ Use the organization repository `WildBoar-Lab/WildBoar-Hub`. Set **Settings → 
 ## Art and license
 
 Mascot sources are in `scripts/sprites.mjs`. Run `node scripts/sprites.mjs` and rasterize the sprite sheet and social preview with `rsvg-convert`. The site is independent of Flipper Devices. Portal source is available under the MIT license.
+
+## Public counters
+
+GitHub stars and FAP download figures cover Lab and Link. USB installations use separate local assets. The site-wide pageview badge uses [Hits](https://hits.sh/privacy/) with a shared counter for English and Russian pages. It starts when enabled and counts pageviews.

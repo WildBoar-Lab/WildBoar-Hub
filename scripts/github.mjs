@@ -58,9 +58,9 @@ try {
             assets: r.assets
               .filter((a) => a.name.endsWith(".fap"))
               .map((a) => {
-                const match = /(official|momentum)-([\d.]+)\.fap$/i.exec(
-                  a.name,
-                );
+                const match =
+                  /(official|momentum)-([\d.]+)\.fap$/i.exec(a.name) ??
+                  /_(official|momentum)_(?:mntm-)?([\d.]+)\.fap$/i.exec(a.name);
                 return {
                   name: a.name,
                   url: a.browser_download_url,

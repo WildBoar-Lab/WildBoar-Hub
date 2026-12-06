@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import Portal from "./HubPortal.vue";
+import { setSiteView, siteViewBadge } from "./site-views";
 import WildBoarMascot from "./WildBoarMascot.vue";
 const { lang, frontmatter, page, isDark } = useData();
 const route = useRoute();
@@ -21,8 +22,24 @@ const alternate = computed(() =>
 const portal = computed(
   () => !!frontmatter.value.portal || page.value.isNotFound,
 );
+onMounted(() => {
+  watch(
+    () => route.path,
+    (path) => setSiteView(path, page.value.isNotFound === true),
+    { immediate: true, flush: "post" },
+  );
+});
 </script>
 <template>
+  <img
+    v-if="siteViewBadge && frontmatter.portal !== 'home'"
+    :src="siteViewBadge"
+    alt=""
+    width="1"
+    height="1"
+    hidden
+    referrerpolicy="no-referrer"
+  />
   <template v-if="portal">
     <a class="skip" href="#portal-main">{{
       ru ? "К содержимому" : "Skip to content"
