@@ -26,9 +26,15 @@ function rewrite(tokens, context) {
           ? "href"
           : null;
     const value = field && token.attrGet(field);
-    if (value && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) {
+    const repositoryLink = field === "href" && value?.startsWith(context.blob);
+    if (
+      value &&
+      (repositoryLink || !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value))
+    ) {
       const source = new URL(context.path, "https://upstream.invalid/");
-      const resolved = new URL(value, source);
+      const resolved = repositoryLink
+        ? new URL("/" + value.slice(context.blob.length), source)
+        : new URL(value, source);
       const path = decodeURI(resolved.pathname.slice(1));
       const page = context.pages.find((item) => item.path === path);
       const route =
@@ -46,11 +52,16 @@ function rewrite(tokens, context) {
 }
 
 function render(source, context) {
-  // The upstream logo uses a plain HTML image. Convert that limited form to Markdown.
-  const text = source.replace(
-    /^\s*<img\s+src="([\w/.%-]+)"\s+alt="([^"\[\]]*)"[^>]*>\s*$/gm,
-    "![$2]($1)\n",
-  );
+  // Convert the GitHub README's simple centered header. All other HTML stays inert.
+  const text = source
+    .replace(/^<p align="center">([^<>]*)<\/p>$/gm, "$1")
+    .replace(/^<p align="center">|^<\/p>\s*$/gm, "")
+    .replace(/^<h1 align="center">([^<>]+)<\/h1>$/gm, "# $1")
+    .replace(/<a href="([\w:/#?%&=.+-]+)">([^<>]+)<\/a>/g, "[$2]($1)")
+    .replace(
+      /^\s*<img\s+src="([\w/.%-]+)"(?:\s+(?:width|height)="\d+")*\s+alt="([^"\[\]]*)"[^>]*>\s*$/gm,
+      "![$2]($1)\n",
+    );
   const tokens = md.parse(text, {});
   rewrite(tokens, context);
   const ids = new Map();
@@ -143,13 +154,15 @@ for (const project of projects.filter((project) => project.docs)) {
       });
       const source = blob + page.path;
       const note = ru
-        ? "Документ из репозитория проекта, на английском."
+        ? page.path.startsWith("docs/ru/")
+          ? "Русская версия из репозитория проекта."
+          : "Документ из репозитория проекта, на английском."
         : "Synced from the project repository.";
       const label = ru ? "Оригинал на GitHub" : "View source on GitHub";
       await mkdir(dir, { recursive: true });
       await writeFile(
         new URL(page.id + ".md", dir),
-        `---\ntitle: ${JSON.stringify(title)}\n---\n\n# ${title}\n\n${note} [${label}](${source}).\n\n<div v-pre class="upstream-document">\n${html}</div>\n`,
+        `---\ntitle: ${JSON.stringify(title)}\n${project.id === "wildboar-link" ? "outline: [2, 3]\n" : ""}---\n\n# ${title}\n\n${note} [${label}](${source}).\n\n<div v-pre class="upstream-document">\n${html}</div>\n`,
       );
     }
   }

@@ -4,6 +4,29 @@
 
 [Открыть установщики USB](../apps/wildboar-link#usb-install) · [Скачать FAP, BIN или ZIP](../apps/wildboar-link#downloads)
 
+## Полная документация
+
+### Установка и использование
+
+- [README проекта](./projects/wildboar-link/readme)
+- [Установка и обновление](./projects/wildboar-link/installation)
+- [Распиновка и профили плат](./projects/wildboar-link/hardware-assembly)
+- [Защита Wi-Fi](./projects/wildboar-link/wifi-security)
+
+### Протокол и проверка
+
+- [Протокол WBLP](./projects/wildboar-link/wblp)
+- [Спецификация продукта](./projects/wildboar-link/product-specification)
+- [Проверка на оборудовании](./projects/wildboar-link/hardware-check)
+- [Протокол аппаратной приёмки](./projects/wildboar-link/hardware-acceptance)
+
+### Сборка и выпуск
+
+- [Сборка и готовность к выпуску](./projects/wildboar-link/release-readiness)
+- [Подача в Flipper Apps Catalog](./projects/wildboar-link/app-catalog)
+- [История версий](./projects/wildboar-link/changelog)
+- [Краткое руководство на русском](./projects/wildboar-link/russian-quick-start)
+
 ## Установка на Flipper Zero
 
 1. Подключи Flipper кабелем USB с передачей данных. Открой страницу Link в Chrome или Edge на компьютере. Закрой qFlipper и выйди из Link на устройстве.

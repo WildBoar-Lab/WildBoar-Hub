@@ -4,6 +4,29 @@ Use Flipper Zero with an external ESP32-S3 for Wi-Fi, Bluetooth LE and network d
 
 [Open the USB installers](../apps/wildboar-link#usb-install) · [Download FAP, BIN or ZIP](../apps/wildboar-link#downloads)
 
+## Full documentation
+
+### Install and use
+
+- [Project README](./projects/wildboar-link/readme)
+- [Installation and updates](./projects/wildboar-link/installation)
+- [Wiring and board profiles](./projects/wildboar-link/hardware-assembly)
+- [Wi-Fi security](./projects/wildboar-link/wifi-security)
+
+### Protocol and testing
+
+- [WBLP protocol](./projects/wildboar-link/wblp)
+- [Product specification](./projects/wildboar-link/product-specification)
+- [Hardware checklist](./projects/wildboar-link/hardware-check)
+- [Hardware acceptance record](./projects/wildboar-link/hardware-acceptance)
+
+### Build and release
+
+- [Build and release readiness](./projects/wildboar-link/release-readiness)
+- [Flipper Apps Catalog submission](./projects/wildboar-link/app-catalog)
+- [Changelog](./projects/wildboar-link/changelog)
+- [Russian quick start](./projects/wildboar-link/russian-quick-start)
+
 ## Install on Flipper Zero
 
 1. Connect Flipper with a USB data cable and open the Link page in Chrome or Edge on a computer. Close qFlipper and exit Link on the device.

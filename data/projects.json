@@ -61,26 +61,100 @@
       ]
     }
   },
-{
-      "id": "wildboar-link",
-      "repo": "WildBoar-Lab/WildBoar-Link",
-      "name": "WildBoar Link",
-      "device": "Flipper Zero",
-      "status": "Experimental",
-      "categories": [
-          "Utilities",
-          "Radio & RF"
-      ],
-      "api": {
-          "1.5.1": "88.2",
-          "012": "87.1"
-      },
-      "icon": "/media/wildboar-link-network.png",
-      "screens": [],
-      "localVersion": "0.9.9-dev",
-      "description": {
-          "en": "Wi-Fi, BLE and network diagnostics with an external ESP32-S3.",
-          "ru": "Wi-Fi, BLE и диагностика сети с внешней ESP32-S3."
-      }
+  {
+    "id": "wildboar-link",
+    "repo": "WildBoar-Lab/WildBoar-Link",
+    "name": "WildBoar Link",
+    "device": "Flipper Zero",
+    "status": "Experimental",
+    "categories": ["Utilities", "Radio & RF"],
+    "api": {
+      "1.5.1": "88.2",
+      "012": "87.1"
+    },
+    "icon": "/media/wildboar-link-network.png",
+    "screens": [],
+    "localVersion": "0.9.9-dev",
+    "description": {
+      "en": "Wi-Fi, BLE and network diagnostics with an external ESP32-S3.",
+      "ru": "Wi-Fi, BLE и диагностика сети с внешней ESP32-S3."
+    },
+    "docs": {
+      "ref": "main",
+      "pages": [
+        {
+          "id": "readme",
+          "path": "README.md",
+          "title": "Project README",
+          "ru": "README проекта"
+        },
+        {
+          "id": "installation",
+          "path": "docs/install.md",
+          "title": "Installation and updates",
+          "ru": "Установка и обновление"
+        },
+        {
+          "id": "hardware-assembly",
+          "path": "docs/hardware/assembly.md",
+          "title": "Wiring and board profiles",
+          "ru": "Распиновка и профили плат"
+        },
+        {
+          "id": "wifi-security",
+          "path": "docs/wifi-security.md",
+          "title": "Wi-Fi security",
+          "ru": "Защита Wi-Fi"
+        },
+        {
+          "id": "wblp",
+          "path": "protocol/specification.md",
+          "title": "WBLP protocol",
+          "ru": "Протокол WBLP"
+        },
+        {
+          "id": "product-specification",
+          "path": "docs/product-specification.md",
+          "title": "Product specification",
+          "ru": "Спецификация продукта"
+        },
+        {
+          "id": "hardware-check",
+          "path": "docs/hardware-check.md",
+          "title": "Hardware checklist",
+          "ru": "Проверка на оборудовании"
+        },
+        {
+          "id": "hardware-acceptance",
+          "path": "docs/hardware-acceptance-template.md",
+          "title": "Hardware acceptance record",
+          "ru": "Протокол аппаратной приёмки"
+        },
+        {
+          "id": "release-readiness",
+          "path": "docs/release-readiness.md",
+          "title": "Build and release readiness",
+          "ru": "Сборка и готовность к выпуску"
+        },
+        {
+          "id": "app-catalog",
+          "path": "docs/catalog-submission.md",
+          "title": "Flipper Apps Catalog submission",
+          "ru": "Подача в Flipper Apps Catalog"
+        },
+        {
+          "id": "changelog",
+          "path": "CHANGELOG.md",
+          "title": "Changelog",
+          "ru": "История версий"
+        },
+        {
+          "id": "russian-quick-start",
+          "path": "docs/ru/README.md",
+          "title": "Russian quick start",
+          "ru": "Краткое руководство на русском"
+        }
+      ]
+    }
   }
 ]
