@@ -21,6 +21,12 @@ Disconnect the 5 V lead from Flipper before connecting ESP32 to USB. On the Link
 
 If the bootloader does not respond, hold BOOT, tap RESET/EN, release BOOT and retry. For installation from a downloaded image, use the [manual ZIP/BIN instructions](https://github.com/WildBoar-Lab/WildBoar-Link/blob/main/docs/install.md#clean-esp32-installation).
 
+## Use your own ESP32-S3
+
+The source also includes profiles for **DevKitC-1 N8R8 / DevKitC-1U N8R8** and **Seeed XIAO ESP32S3 (8 MB flash, 8 MB PSRAM)**. Both use **GPIO1 for RX** and **GPIO2 for TX**. On XIAO those pins are D0 and D1. These profiles are available as source builds and still need on-board testing.
+
+For another ESP32-S3, match the PlatformIO board, flash and PSRAM configuration to your hardware. Pick two available 3.3 V UART pins. The firmware lets you set RX, TX and the optional LED at build time. See the [board list and build commands](https://github.com/WildBoar-Lab/WildBoar-Link/blob/main/docs/hardware/assembly.md#board-profiles).
+
 ## Wire and test the module
 
 With power disconnected, connect:

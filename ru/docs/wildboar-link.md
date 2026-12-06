@@ -21,6 +21,12 @@
 
 Если загрузчик не отвечает, удерживай BOOT, коротко нажми RESET/EN, отпусти BOOT и повтори. Для прошивки из скачанного файла смотри [инструкцию ZIP/BIN](https://github.com/WildBoar-Lab/WildBoar-Link/blob/main/docs/install.md#clean-esp32-installation).
 
+## Своя плата ESP32-S3
+
+Для **DevKitC-1 N8R8 / DevKitC-1U N8R8** и **Seeed XIAO ESP32S3 (8 МБ Flash и 8 МБ PSRAM)** доступны профили сборки из исходников. Они используют **GPIO1 для RX** и **GPIO2 для TX**. На XIAO это D0 и D1. Эти сборки ещё нужно проверить на физических платах.
+
+Для другой ESP32-S3 подбери профиль PlatformIO под свою Flash и PSRAM и выбери два свободных GPIO с логикой 3,3 В. RX, TX и светодиод задаются параметрами сборки. [Список плат и команды сборки](https://github.com/WildBoar-Lab/WildBoar-Link/blob/main/docs/hardware/assembly.md#board-profiles)
+
 ## Сборка и проверка
 
 При отключённом питании соедини:

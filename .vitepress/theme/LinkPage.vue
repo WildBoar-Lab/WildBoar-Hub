@@ -204,6 +204,19 @@ const modules = [
         t("Download BIN", "Скачать BIN")
       }}</a>
     </article>
+    <p>
+      <a
+        :href="
+          withBase(
+            ru
+              ? '/ru/docs/wildboar-link#своя-плата-esp32-s3'
+              : '/docs/wildboar-link#use-your-own-esp32-s3',
+          )
+        "
+      >
+        {{ t("Using another ESP32-S3 board?", "Другая плата ESP32-S3?") }}
+      </a>
+    </p>
     <p class="muted">
       <a :href="download('SHA256SUMS.txt')" download>{{
         t("Download SHA-256 checksums", "Скачать контрольные суммы SHA-256")
