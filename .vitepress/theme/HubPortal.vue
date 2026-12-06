@@ -5,6 +5,7 @@ import UsbInstall from "./UsbInstall.vue";
 import LinkPage from "./LinkPage.vue";
 import AppScreens from "./AppScreens.vue";
 import { siteViewBadge } from "./site-views";
+import viewSnapshot from "../../data/site-views.json";
 import WildBoarMascot from "./WildBoarMascot.vue";
 import { mascotEvent } from "./MascotEventBus";
 import type { State } from "./MascotDialogues";
@@ -37,6 +38,7 @@ const mode = computed<State>(
 );
 const org = "https://github.com/WildBoar-Lab";
 const snapshot = seed;
+const loadedBadge = ref("");
 type GitHubStats = { stars: number; downloads: number; pushed: string };
 const githubRefresh = ref<Record<string, GitHubStats>>({});
 const refreshAt = ref<string>();
@@ -369,14 +371,22 @@ onUnmounted(() => {
           }}</strong>
           {{ t("GitHub stars", "звёзд GitHub") }}
         </li>
-        <li v-if="siteViewBadge">
+        <li>
           <img
+            v-if="siteViewBadge"
+            v-show="loadedBadge === siteViewBadge"
             class="site-view-badge"
             :src="siteViewBadge"
             :alt="t('Site views', 'Просмотры сайта')"
             height="20"
             referrerpolicy="no-referrer"
+            @load="loadedBadge = siteViewBadge"
+            @error="loadedBadge = ''"
           />
+          <template v-if="!siteViewBadge || loadedBadge !== siteViewBadge">
+            <strong>{{ viewSnapshot.total.toLocaleString(lang) }}</strong>
+            {{ t("site views", "просмотров сайта") }}
+          </template>
         </li>
       </ul>
       <section class="section">

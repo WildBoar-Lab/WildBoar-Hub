@@ -10,7 +10,7 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "data": "node scripts/github.mjs && node scripts/project-docs.mjs --sync",
+    "data": "node scripts/github.mjs && node scripts/project-docs.mjs --sync && node scripts/site-views.mjs",
     "usb-assets": "node scripts/usb-assets.mjs",
     "docs:sync": "node scripts/project-docs.mjs --sync"
   },
