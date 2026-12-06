@@ -14,6 +14,7 @@ export interface ReleaseAsset {
   api: string | null;
   target: string | null;
   firmware: string | null;
+  local?: { path: string; md5: string };
 }
 
 export type InstallState =
@@ -22,7 +23,6 @@ export type InstallState =
 const encoder = new TextEncoder();
 const prompt = ">: ";
 const folder = "/ext/apps/Tools";
-const targetPath = folder + "/wildboar_lab.fap";
 
 async function timed<T>(work: Promise<T>, milliseconds = 15_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -173,20 +173,20 @@ async function verify(cli: FlipperCli, path: string, expected: string) {
 
 async function loadAsset(asset: ReleaseAsset) {
   if (!/^[\w.-]+\.fap$/.test(asset.name) || !asset.sha) throw new Error("file");
-  const manifestResponse = await fetch(withBase("/usb/manifest.json"), {
+  let record = asset.local;
+  if (!record) {
+    const response = await fetch(withBase("/usb/manifest.json"), {
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error("file");
+    const cached = (await response.json())[asset.name];
+    if (cached?.sha !== asset.sha) throw new Error("file");
+    record = { path: "/usb/" + encodeURIComponent(asset.name), md5: cached.md5 };
+  }
+  if (!/^[a-f0-9]{32}$/.test(record.md5)) throw new Error("file");
+  const response = await fetch(withBase(record.path), {
     signal: AbortSignal.timeout(15_000),
   });
-  if (!manifestResponse.ok) throw new Error("file");
-  const manifest = await manifestResponse.json();
-  const record = manifest[asset.name];
-  if (record?.sha !== asset.sha || !/^[a-f0-9]{32}$/.test(record.md5))
-    throw new Error("file");
-  const response = await fetch(
-    withBase("/usb/" + encodeURIComponent(asset.name)),
-    {
-      signal: AbortSignal.timeout(15_000),
-    },
-  );
   if (!response.ok) throw new Error("file");
   const bytes = new Uint8Array(await response.arrayBuffer());
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -196,7 +196,7 @@ async function loadAsset(asset: ReleaseAsset) {
   if (hash !== asset.sha || bytes.length !== asset.size)
     throw new Error("file");
 
-  return { bytes, md5: record.md5 as string };
+  return { bytes, md5: record.md5 };
 }
 
 export async function installViaUsb(
@@ -204,16 +204,20 @@ export async function installViaUsb(
   assets: ReleaseAsset[],
   progress: (state: InstallState, percent?: number) => void,
   confirm: (firmware: DeviceFirmware, asset?: ReleaseAsset) => Promise<boolean>,
+  app: "lab" | "link" = "lab",
 ) {
+  const targetPath = folder + "/wildboar_" + app + ".fap";
   progress("connecting");
   await port.open({ baudRate: 115200 });
   let cli: FlipperCli | undefined;
   let backup = "";
   try {
     cli = new FlipperCli(port);
+    await cli.send("\r");
     await cli.until(prompt);
     progress("checking");
-    const firmware = readFirmware(await cli.command("device_info"));
+    let firmware = readFirmware(await cli.command("device_info"));
+    if (!firmware.version) firmware = readFirmware(await cli.until(prompt));
     const asset = selectFirmwareAsset(firmware, assets);
     const approved = await confirm(firmware, asset);
     if (!asset) throw new Error("firmware");
@@ -248,7 +252,7 @@ export async function installViaUsb(
     if (/File, size:/i.test(existing)) {
       const previous = md5(await cli.command(`storage md5 "${targetPath}"`));
       if (!previous) throw new Error("verify");
-      const path = `${folder}/wildboar-${nonce}.bak`;
+      const path = `${folder}/wildboar_${app}-${nonce}.${app === "link" ? "old" : "bak"}`;
       storageOkay(await cli.command(`storage copy "${targetPath}" "${path}"`));
       await verify(cli, path, previous);
       backup = path;
@@ -262,7 +266,7 @@ export async function installViaUsb(
       await cli.command(`storage rename "${pending}" "${targetPath}"`),
     );
     await verify(cli, targetPath, assetMd5);
-    if (backup) await cli.command(`storage remove "${backup}"`).catch(() => {});
+    if (backup && app === "lab") await cli.command(`storage remove "${backup}"`).catch(() => {});
     progress("done");
   } catch (error) {
     if (backup) throw new Error("backup:" + backup, { cause: error });

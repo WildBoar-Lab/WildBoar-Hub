@@ -8,12 +8,13 @@ import {
   type InstallState,
 } from "./flipper-usb";
 
-const props = defineProps<{ assets: ReleaseAsset[]; ru: boolean }>();
+const props = defineProps<{ assets: ReleaseAsset[]; ru: boolean; app?: "link" | "lab" }>();
 type Serial = {
   requestPort(options: {
     filters: { usbVendorId: number; usbProductId: number }[];
   }): Promise<FlipperPort>;
 };
+const appName = props.app === "link" ? "WildBoar Link" : "WildBoar Lab";
 const supported = ref(false);
 const active = ref(false);
 const percent = ref(0);
@@ -51,8 +52,8 @@ const status = () =>
       "Проверяю установленный файл…",
     ),
     done: t(
-      "Installed. On Flipper Zero, open Apps → Tools → WildBoar Lab.",
-      "Установлено. На Flipper Zero открой Apps → Tools → WildBoar Lab.",
+      `Installed. On Flipper Zero, open Apps → Tools → ${appName}.`,
+      `Установлено. На Flipper Zero открой Apps → Tools → ${appName}.`,
     ),
   })[stage.value ?? "fetching"];
 
@@ -98,6 +99,7 @@ async function start() {
           awaitingConfirmation.value = true;
         });
       },
+      props.app,
     );
   } catch (failure) {
     const detail = failure instanceof Error ? failure.message : "";
@@ -152,7 +154,7 @@ async function start() {
     class="panel terminal usb-dialog"
     @cancel="closeOnEscape"
   >
-    <h3>{{ t("Install WildBoar Lab", "Установка WildBoar Lab") }}</h3>
+    <h3>{{ t("Install", "Установка") }} {{ appName }}</h3>
     <p v-if="firmware">
       {{ t("Detected firmware", "Обнаруженная прошивка") }}
       <strong>{{

@@ -63,7 +63,7 @@
   },
 {
       "id": "wildboar-link",
-      "repo": null,
+      "repo": "WildBoar-Lab/WildBoar-Link",
       "name": "WildBoar Link",
       "device": "Flipper Zero",
       "status": "Experimental",
@@ -77,7 +77,7 @@
       },
       "icon": "/media/wildboar-link-network.png",
       "screens": [],
-      "localVersion": "0.9.6-dev",
+      "localVersion": "0.9.9-dev",
       "description": {
           "en": "Wi-Fi, BLE and network diagnostics with an external ESP32-S3.",
           "ru": "Wi-Fi, BLE и диагностика сети с внешней ESP32-S3."

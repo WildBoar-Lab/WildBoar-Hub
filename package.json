@@ -25,5 +25,8 @@
     "vitepress": "1.6.4",
     "vue": "^3.5.0",
     "vue-tsc": "^2.2.0"
+  },
+  "dependencies": {
+    "esptool-js": "0.7.1"
   }
 }

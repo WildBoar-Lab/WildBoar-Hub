@@ -1,0 +1,46 @@
+{
+  "flipper": [
+    {
+      "name": "wildboar_link_official_1.5.1.fap",
+      "sha": "ebc72185b655557bcced6424e4c08b9e0b7f5c1a5d160bccddfdb7f109a97158",
+      "size": 72688,
+      "api": "88.2",
+      "target": "1.5.1",
+      "firmware": "official",
+      "local": {
+        "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_official_1.5.1.fap",
+        "md5": "cb3d56cf218014e08e62d0c4953d8db0"
+      }
+    },
+    {
+      "name": "wildboar_link_momentum_mntm-012.fap",
+      "sha": "9b52e2791f60676ebdb78ad4cb9f3139932d797f8053ce730f37f3952d54f906",
+      "size": 72688,
+      "api": "87.1",
+      "target": "012",
+      "firmware": "momentum",
+      "local": {
+        "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_momentum_mntm-012.fap",
+        "md5": "6608732d754311a5e290aad177afda3f"
+      }
+    }
+  ],
+  "boards": [
+    {
+      "name": "Freenove FNK0085 N8R8",
+      "psram": true,
+      "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_esp32s3_full_flash.bin",
+      "size": 1489392,
+      "sha": "cb2c243648885f427693aa803c7ce02e85539b70ecd76e2fbfa3f6175b826d80",
+      "md5": "7c338d8997fa8ca33979e24077a41d98"
+    },
+    {
+      "name": "Espressif DevKitC-1 v1.0 N8",
+      "psram": false,
+      "path": "/downloads/wildboar-link/0.9.9-dev/wildboar_link_esp32s3_devkitc1_n8_full_flash.bin",
+      "size": 1485888,
+      "sha": "031bde30340a2e94bad7da1e0c6d9c4ddca5b78ac14a162b81cdb776aef51b39",
+      "md5": "362c78754009d6a9355c384684ce6bf9"
+    }
+  ]
+}
