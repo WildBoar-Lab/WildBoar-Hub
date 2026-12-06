@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
 import UsbInstall from "./UsbInstall.vue";
+import LinkPage from "./LinkPage.vue";
 import WildBoarMascot from "./WildBoarMascot.vue";
 import { mascotEvent } from "./MascotEventBus";
 import type { State } from "./MascotDialogues";
@@ -485,7 +486,7 @@ onUnmounted(() => {
                       "Инструменты электроники и приёма Sub-GHz для Flipper Zero.",
                     )
                   : kind === "link"
-                    ? t("Wi-Fi, BLE and network diagnostics.", "Wi-Fi, BLE и диагностика сети.")
+                    ? t("Wi-Fi, Bluetooth LE and network diagnostics for Flipper Zero with an ESP32-S3 module.", "Wi-Fi, Bluetooth LE и диагностика сети на Flipper Zero с модулем ESP32-S3.")
                     : kind === "os"
                     ? "Born to root."
                     : t(
@@ -495,7 +496,10 @@ onUnmounted(() => {
             }}
           </p>
         </div>
-        <div class="small-field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
+        <div v-if="kind === 'link'" class="small-field">
+          <img :src="withBase('/media/wildboar-link-network.png')" width="128" height="128" alt="WildBoar Link antenna mark" />
+        </div>
+        <div v-else class="small-field"><WildBoarMascot :mode="mode" :ru="ru" /></div>
       </header>
       <template v-if="kind === 'catalog'">
         <div class="filters panel">
@@ -611,9 +615,7 @@ onUnmounted(() => {
           </article>
         </div>
       </template>
-      <section v-else-if="kind === 'link'" class="section panel vp-doc">
-        <Content />
-      </section>
+      <LinkPage v-else-if="kind === 'link'" :ru="ru" />
       <template v-else-if="kind === 'lab'">
         <div class="actions">
           <a class="primary" href="#downloads">{{
