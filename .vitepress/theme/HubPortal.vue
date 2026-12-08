@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
 import UsbInstall from "./UsbInstall.vue";
+import FlipperCatalogInstall from "./FlipperCatalogInstall.vue";
 import LinkPage from "./LinkPage.vue";
 import AppScreens from "./AppScreens.vue";
 import { siteViewBadge } from "./site-views";
@@ -479,9 +480,11 @@ onUnmounted(() => {
               }}
             </p>
             <div class="actions">
-              <a v-if="listing" class="primary" :href="listing.url">{{
-                t("Install via Flipper App", "Установить через Flipper App")
-              }}</a>
+              <FlipperCatalogInstall
+                v-if="listing"
+                :url="listing.url"
+                :ru="ru"
+              />
               <a
                 class="secondary"
                 :href="url('/apps/wildboar-lab#downloads')"
@@ -739,13 +742,9 @@ onUnmounted(() => {
               }}
               · {{ p.flipperCatalog.version }}
             </p>
-            <a
-              v-if="p.flipperCatalog"
-              class="primary"
-              :href="p.flipperCatalog.url"
-            >
-              {{ t("Install via Flipper App", "Установить через Flipper App") }}
-            </a>
+            <div v-if="p.flipperCatalog" class="actions">
+              <FlipperCatalogInstall :url="p.flipperCatalog.url" :ru="ru" />
+            </div>
             <AppScreens
               :screens="p.screens"
               :app-href="url('/apps/' + p.id)"
@@ -804,9 +803,7 @@ onUnmounted(() => {
             {{ listing.version }} · GitHub {{ latest?.version ?? "—" }}
           </p>
           <div class="actions">
-            <a class="primary" :href="listing.url">{{
-              t("Install via Flipper App", "Установить через Flipper App")
-            }}</a>
+            <FlipperCatalogInstall :url="listing.url" :ru="ru" />
             <a
               class="secondary"
               :href="url('/docs/installation#flipper-mobile')"

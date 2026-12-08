@@ -2,6 +2,8 @@
 
 ## Install with the Flipper Mobile App {#flipper-mobile}
 
+Tap **Install via Flipper App** on the downloads page to open the listing on your phone. If the app does not open, use **Open in browser** or find the listing manually:
+
 1. Pair your Flipper Zero over Bluetooth in the Flipper Mobile App on iOS or Android.
 2. Open **Hub → Apps** and search for **WildBoar Lab**.
 3. Open the listing, tap **Install**, and wait for the transfer.
