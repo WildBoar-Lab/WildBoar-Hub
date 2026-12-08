@@ -1,5 +1,15 @@
 # Установка
 
+## Установка через мобильное приложение Flipper {#flipper-mobile}
+
+1. Подключи Flipper Zero по Bluetooth в приложении Flipper на iOS или Android.
+2. Открой **Hub → Apps** и найди **WildBoar Lab**.
+3. Открой карточку, нажми **Install** и дождись окончания передачи.
+
+[Карточка WildBoar Lab](https://lab.flipper.net/apps/wildboar_lab) также позволяет установить приложение с компьютера через Flipper Lab. Версии каталога и GitHub могут различаться.
+
+## Другие способы установки
+
 1. Проверь название и версию прошивки на Flipper Zero.
 2. Открой [загрузки WildBoar Lab](../apps/wildboar-lab#downloads) и выбери подходящий FAP.
 3. В qFlipper скопируй файл в `apps/Tools/wildboar_lab.fap` на microSD.

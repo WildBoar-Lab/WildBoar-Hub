@@ -8,6 +8,7 @@ const priority: Partial<Record<State, number>> = {
   update: 5,
   offline: 6,
   error: 6,
+  catalog: 7,
 };
 export class MascotStateMachine {
   state: State;

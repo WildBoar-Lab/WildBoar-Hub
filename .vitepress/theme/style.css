@@ -663,3 +663,40 @@ summary:focus-visible {
   height: 20px;
   width: auto;
 }
+
+.catalog-badge {
+  color: var(--wb-accent);
+  font-weight: 650;
+}
+.catalog-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.catalog-confetti i {
+  position: absolute;
+  top: 0;
+  left: var(--position);
+  width: 6px;
+  height: 10px;
+  background: var(--wb-accent);
+  opacity: 0;
+  animation: catalog-confetti 2.8s ease-in both;
+  animation-delay: calc(var(--piece) * 95ms);
+}
+.catalog-confetti i:nth-child(3n) {
+  background: #ffd48a;
+}
+.catalog-confetti i:nth-child(3n + 1) {
+  background: #f4f0e9;
+}
+@keyframes catalog-confetti {
+  10% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(200px) rotate(390deg);
+    opacity: 0;
+  }
+}

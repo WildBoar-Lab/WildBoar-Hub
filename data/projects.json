@@ -59,6 +59,11 @@
           "ru": "История версий для каталога"
         }
       ]
+    },
+    "flipperCatalog": {
+      "url": "https://lab.flipper.net/apps/wildboar_lab",
+      "version": "0.7",
+      "published": "2026-12-08"
     }
   },
   {

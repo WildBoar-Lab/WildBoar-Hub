@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useData, useRoute, withBase } from "vitepress";
 import UsbInstall from "./UsbInstall.vue";
 import LinkPage from "./LinkPage.vue";
@@ -57,10 +57,15 @@ async function readGitHub<T>(path: string): Promise<T> {
 }
 
 async function githubDownloads(repo: string) {
-  type Release = { draft: boolean; assets: { name: string; download_count: number }[] };
+  type Release = {
+    draft: boolean;
+    assets: { name: string; download_count: number }[];
+  };
   let total = 0;
   for (let page = 1; ; ++page) {
-    const releases = await readGitHub<Release[]>(`${repo}/releases?per_page=100&page=${page}`);
+    const releases = await readGitHub<Release[]>(
+      `${repo}/releases?per_page=100&page=${page}`,
+    );
     for (const release of releases) {
       if (release.draft) continue;
       for (const asset of release.assets) {
@@ -76,15 +81,23 @@ async function refreshStatistics() {
   refreshing.value = true;
   refreshFailed.value = false;
   const results = await Promise.allSettled(
-    projects.filter((p) => p.repo).map(async (p) => {
-      const [item, downloads] = await Promise.all([
-        readGitHub<{ stargazers_count: number; pushed_at: string }>(p.repo!),
-        githubDownloads(p.repo!),
-      ]);
-      if (!Number.isSafeInteger(item.stargazers_count) || !Number.isSafeInteger(downloads))
-        throw new Error("Unexpected GitHub statistics");
-      return [p.id, { stars: item.stargazers_count, downloads, pushed: item.pushed_at }] as const;
-    }),
+    projects
+      .filter((p) => p.repo)
+      .map(async (p) => {
+        const [item, downloads] = await Promise.all([
+          readGitHub<{ stargazers_count: number; pushed_at: string }>(p.repo!),
+          githubDownloads(p.repo!),
+        ]);
+        if (
+          !Number.isSafeInteger(item.stargazers_count) ||
+          !Number.isSafeInteger(downloads)
+        )
+          throw new Error("Unexpected GitHub statistics");
+        return [
+          p.id,
+          { stars: item.stargazers_count, downloads, pushed: item.pushed_at },
+        ] as const;
+      }),
   );
   for (const result of results) {
     if (result.status === "fulfilled") {
@@ -99,27 +112,46 @@ async function refreshStatistics() {
   } else {
     refreshAt.value = new Date().toISOString();
     try {
-      sessionStorage.setItem(cacheKey, JSON.stringify({ stats: githubRefresh.value, at: refreshAt.value }));
+      sessionStorage.setItem(
+        cacheKey,
+        JSON.stringify({ stats: githubRefresh.value, at: refreshAt.value }),
+      );
     } catch {
       /* Cache is optional. */
     }
   }
   refreshing.value = false;
 }
-const entries = projects.map((p) => ({
+type CatalogListing = { url: string; version: string; published: string };
+type Project = Omit<(typeof projects)[number], "flipperCatalog"> & {
+  flipperCatalog?: CatalogListing;
+};
+const entries = (projects as Project[]).map((p) => ({
   ...p,
   ...snapshot.projects.find((x) => x.id === p.id),
   url: p.repo ? "https://github.com/" + p.repo : undefined,
 }));
 const lab = entries.find((p) => p.id === "wildboar-lab")!;
 const link = entries.find((p) => p.id === "wildboar-link")!;
+const listing = lab.flipperCatalog;
 const releases = lab.releases ?? [];
-const recentReleases = entries.flatMap((project) =>
-  (project.releases ?? []).map((release) => ({ ...release, project: project.name })),
-).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 3);
+const recentReleases = entries
+  .flatMap((project) =>
+    (project.releases ?? []).map((release) => ({
+      ...release,
+      project: project.name,
+    })),
+  )
+  .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+  .slice(0, 3);
 const lastPush = computed(() =>
-  entries.map((project) => githubRefresh.value[project.id]?.pushed ?? project.pushed ?? "")
-    .sort().at(-1),
+  entries
+    .map(
+      (project) =>
+        githubRefresh.value[project.id]?.pushed ?? project.pushed ?? "",
+    )
+    .sort()
+    .at(-1),
 );
 const latest = releases.find((r) => !r.beta);
 const chosen = ref(latest?.version ?? releases[0]?.version ?? "");
@@ -160,12 +192,25 @@ const categoryNames = [
   "Прошивки",
   "Эксперименты",
 ];
-const statuses = ["Stable", "Release candidate", "Beta", "Experimental", "In development"];
-const statusNames = ["Стабильная", "Релиз-кандидат", "Бета", "Экспериментальная", "В разработке"];
+const statuses = [
+  "Stable",
+  "Release candidate",
+  "Beta",
+  "Experimental",
+  "In development",
+];
+const statusNames = [
+  "Стабильная",
+  "Релиз-кандидат",
+  "Бета",
+  "Экспериментальная",
+  "В разработке",
+];
 const localized = (set: string[], translations: string[], value: string) =>
   ru.value ? (translations[set.indexOf(value)] ?? value) : value;
 const downloads = (p: typeof lab) =>
-  githubRefresh.value[p.id]?.downloads ?? (p.releases ?? []).reduce(
+  githubRefresh.value[p.id]?.downloads ??
+  (p.releases ?? []).reduce(
     (n, r) => n + r.assets.reduce((m, a) => m + a.downloads, 0),
     0,
   );
@@ -296,7 +341,21 @@ function releaseCheck() {
     /* Storage may be disabled. */
   }
 }
+async function celebratePublication() {
+  if (!listing || kind.value !== "home") return;
+  const key = "wb-catalog-celebration:" + listing.published;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    // The animation can still run with browser storage disabled.
+  }
+  await nextTick();
+  mascotEvent("catalog");
+}
+watch(kind, celebratePublication);
 onMounted(() => {
+  void celebratePublication();
   window.addEventListener("keydown", keyboard);
   window.addEventListener("offline", offline);
   releaseCheck();
@@ -403,7 +462,12 @@ onUnmounted(() => {
                 height="40"
                 alt=""
               /><span>Flipper Zero</span
-              ><span class="chip">{{ latest?.version ?? "—" }}</span>
+              ><span v-if="listing" class="chip">{{
+                t(
+                  "Available in Flipper Apps Catalog",
+                  "В каталоге приложений Flipper",
+                )
+              }}</span>
             </div>
             <h3>WildBoar Lab</h3>
             <p>
@@ -414,19 +478,40 @@ onUnmounted(() => {
                 )
               }}
             </p>
-            <a class="secondary" :href="url('/apps/wildboar-lab#downloads')">{{
-              t("Get WildBoar Lab", "Скачать WildBoar Lab")
-            }}</a>
+            <div class="actions">
+              <a v-if="listing" class="primary" :href="listing.url">{{
+                t("Install via Flipper App", "Установить через Flipper App")
+              }}</a>
+              <a
+                class="secondary"
+                :href="url('/apps/wildboar-lab#downloads')"
+                >{{ t("Installation options", "Варианты установки") }}</a
+              >
+            </div>
           </article>
           <article class="panel project-card">
             <div class="card-label">
-              <img :src="withBase('/media/wildboar-link-network.png')" width="40" height="40" alt="" />
+              <img
+                :src="withBase('/media/wildboar-link-network.png')"
+                width="40"
+                height="40"
+                alt=""
+              />
               <span>Flipper Zero</span>
               <span class="chip">{{ link.localVersion }}</span>
             </div>
             <h3>WildBoar Link</h3>
-            <p>{{ t("Wi-Fi, BLE and network diagnostics with ESP32-S3.", "Wi-Fi, BLE и диагностика сети с ESP32-S3.") }}</p>
-            <a class="secondary" :href="url('/apps/wildboar-link#downloads')">{{ t("Get WildBoar Link", "Скачать WildBoar Link") }}</a>
+            <p>
+              {{
+                t(
+                  "Wi-Fi, BLE and network diagnostics with ESP32-S3.",
+                  "Wi-Fi, BLE и диагностика сети с ESP32-S3.",
+                )
+              }}
+            </p>
+            <a class="secondary" :href="url('/apps/wildboar-link#downloads')">{{
+              t("Get WildBoar Link", "Скачать WildBoar Link")
+            }}</a>
           </article>
           <article class="panel project-card">
             <div class="card-label">
@@ -453,6 +538,17 @@ onUnmounted(() => {
         <div>
           <h2>{{ t("Latest updates", "Обновления") }}</h2>
           <ul class="updates">
+            <li v-if="listing">
+              <a :href="listing.url">{{
+                t(
+                  "WildBoar Lab is now in Flipper Apps Catalog",
+                  "WildBoar Lab вышел в каталоге приложений Flipper",
+                )
+              }}</a>
+              <time :datetime="listing.published">{{
+                date(listing.published)
+              }}</time>
+            </li>
             <li v-for="r in recentReleases" :key="r.url">
               <a :href="r.url">{{ r.project }} {{ r.version }}</a
               ><span>{{ date(r.date) }}</span>
@@ -485,7 +581,10 @@ onUnmounted(() => {
             }}
           </p>
           <p v-else-if="refreshAt" class="muted" role="status">
-            {{ t("GitHub statistics refreshed", "Статистика GitHub обновлена") }} {{ date(refreshAt) }}
+            {{
+              t("GitHub statistics refreshed", "Статистика GitHub обновлена")
+            }}
+            {{ date(refreshAt) }}
           </p>
         </div>
         <div>
@@ -508,7 +607,7 @@ onUnmounted(() => {
           <p class="kicker">
             <span></span
             >{{
-              (kind === "lab" || kind === "link")
+              kind === "lab" || kind === "link"
                 ? "FLIPPER ZERO"
                 : kind === "os"
                   ? "FLIPPER ONE"
@@ -524,11 +623,13 @@ onUnmounted(() => {
                   : kind === "link"
                     ? "WildBoar Link"
                     : kind === "os"
-                    ? "WildBoar OS"
-                    : "404"
+                      ? "WildBoar OS"
+                      : "404"
             }}
           </h1>
-          <p v-if="kind === 'link'" class="chip">{{ t("Version", "Версия") }} {{ link.localVersion }}</p>
+          <p v-if="kind === 'link'" class="chip">
+            {{ t("Version", "Версия") }} {{ link.localVersion }}
+          </p>
           <p class="intro">
             {{
               kind === "catalog"
@@ -542,13 +643,16 @@ onUnmounted(() => {
                       "Инструменты электроники и приёма Sub-GHz для Flipper Zero.",
                     )
                   : kind === "link"
-                    ? t("Wi-Fi, Bluetooth LE and network diagnostics for Flipper Zero with an ESP32-S3 module.", "Wi-Fi, Bluetooth LE и диагностика сети на Flipper Zero с модулем ESP32-S3.")
-                    : kind === "os"
-                    ? "Born to root."
-                    : t(
-                        "This page went off the trail.",
-                        "Эта страница потерялась.",
+                    ? t(
+                        "Wi-Fi, Bluetooth LE and network diagnostics for Flipper Zero with an ESP32-S3 module.",
+                        "Wi-Fi, Bluetooth LE и диагностика сети на Flipper Zero с модулем ESP32-S3.",
                       )
+                    : kind === "os"
+                      ? "Born to root."
+                      : t(
+                          "This page went off the trail.",
+                          "Эта страница потерялась.",
+                        )
             }}
           </p>
         </div>
@@ -626,14 +730,37 @@ onUnmounted(() => {
             <p>
               {{ t(p.description.en, p.description.ru) }}
             </p>
-            <AppScreens :screens="p.screens" :app-href="url('/apps/' + p.id)" :ru="ru" />
-            <p v-if="p.localVersion">{{ t("Version", "Версия") }} {{ p.localVersion }}</p>
+            <p v-if="p.flipperCatalog" class="catalog-badge">
+              {{
+                t(
+                  "Available in Flipper Apps Catalog",
+                  "В каталоге приложений Flipper",
+                )
+              }}
+              · {{ p.flipperCatalog.version }}
+            </p>
+            <a
+              v-if="p.flipperCatalog"
+              class="primary"
+              :href="p.flipperCatalog.url"
+            >
+              {{ t("Install via Flipper App", "Установить через Flipper App") }}
+            </a>
+            <AppScreens
+              :screens="p.screens"
+              :app-href="url('/apps/' + p.id)"
+              :ru="ru"
+            />
+            <p v-if="p.localVersion">
+              {{ t("Version", "Версия") }} {{ p.localVersion }}
+            </p>
             <p v-else>
-              {{ p.releases?.find((r) => !r.beta)?.version }} ·
+              GitHub {{ p.releases?.find((r) => !r.beta)?.version }} ·
               {{ date(p.releases?.find((r) => !r.beta)?.date) }}
             </p>
             <p v-if="p.repo">
-              {{ downloads(p) }} {{ t("GitHub FAP downloads", "загрузок FAP с GitHub") }} ·
+              {{ downloads(p) }}
+              {{ t("GitHub FAP downloads", "загрузок FAP с GitHub") }} ·
               {{ starCount(p) ?? "—" }} {{ t("stars", "звёзд") }}
             </p>
             <p class="muted">
@@ -662,17 +789,37 @@ onUnmounted(() => {
       </template>
       <LinkPage v-else-if="kind === 'link'" :ru="ru" />
       <template v-else-if="kind === 'lab'">
+        <section v-if="listing" id="downloads" class="panel">
+          <p class="catalog-badge">
+            {{
+              t(
+                "Available in Flipper Apps Catalog",
+                "В каталоге приложений Flipper",
+              )
+            }}
+          </p>
+          <h2>{{ t("Install WildBoar Lab", "Установка WildBoar Lab") }}</h2>
+          <p>
+            {{ t("Flipper Apps Catalog", "Каталог Flipper") }}
+            {{ listing.version }} · GitHub {{ latest?.version ?? "—" }}
+          </p>
+          <div class="actions">
+            <a class="primary" :href="listing.url">{{
+              t("Install via Flipper App", "Установить через Flipper App")
+            }}</a>
+            <a
+              class="secondary"
+              :href="url('/docs/installation#flipper-mobile')"
+              >{{ t("Mobile installation guide", "Установка с телефона") }}</a
+            >
+          </div>
+        </section>
         <div class="actions">
-          <a class="primary" href="#downloads">{{
-            t("Downloads", "Загрузки")
-          }}</a><a class="secondary" :href="url('/docs/installation')">{{
-            t("Installation", "Установка")
-          }}</a
-          ><a :href="lab.url">{{ t("Source", "Исходники") }}</a
-          ><a :href="lab.url + '/issues'">{{
+          <a :href="lab.url">{{ t("Source", "Исходники") }}</a>
+          <a :href="lab.url + '/issues'">{{
             t("Issues", "Сообщить об ошибке")
-          }}</a
-          ><a :href="lab.url + '/blob/main/LICENSE'">MIT</a>
+          }}</a>
+          <a :href="lab.url + '/blob/main/LICENSE'">MIT</a>
         </div>
         <section class="section">
           <h2>{{ t("On Flipper Zero", "На Flipper Zero") }}</h2>
@@ -691,8 +838,15 @@ onUnmounted(() => {
             /></a>
           </div>
         </section>
-        <section id="downloads" class="section panel">
-          <h2>{{ t("Downloads", "Загрузки") }}</h2>
+        <section
+          :id="listing ? 'alternative-downloads' : 'downloads'"
+          class="section panel"
+        >
+          <h2>{{ t("Alternative downloads", "Другие способы установки") }}</h2>
+          <p>
+            <a :href="lab.url + '/releases'">GitHub Releases</a> ·
+            {{ t("Latest", "Последняя версия") }} {{ latest?.version ?? "—" }}
+          </p>
           <p>
             {{
               t(
@@ -759,7 +913,7 @@ onUnmounted(() => {
             <div class="actions">
               <a
                 v-if="a.firmware"
-                class="primary"
+                class="secondary"
                 :href="a.url"
                 @click="mascotEvent('download')"
                 >{{ t("Download FAP", "Скачать FAP") }}</a

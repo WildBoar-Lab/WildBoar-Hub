@@ -20,13 +20,14 @@ let interval = 0,
   activity = 0,
   taps = 0,
   expire = 0,
+  catalogStarted = 0,
   nextAction = 0,
   animationTick = 0;
 const idleActivities = ["curious", "thinking", "radio", "coding"] as const;
-const states = Object.keys(dialogues);
+const states = Object.keys(dialogues).filter((state) => state !== "catalog");
 const sprite = computed(() => {
   const index =
-    states.indexOf(state.value) * 4 +
+    states.indexOf(state.value === "catalog" ? "update" : state.value) * 4 +
     (options.value.motion && !reduced.value ? frame.value : 0);
   return (
     ((index % 8) / 7) * 100 + "% " + (Math.floor(index / 8) / 7) * 100 + "%"
@@ -54,7 +55,12 @@ watch(
 function react(next: State, speak = true, duration = 3600) {
   if (!machine.receive(next, Date.now(), duration)) return;
   state.value = next;
-  if (speak && Date.now() - last > 2500) {
+  if (next === "catalog") {
+    catalogStarted = Date.now();
+    phrase.value = dialogues.catalog[props.ru ? 1 : 0][0];
+    expire = catalogStarted + duration;
+    last = catalogStarted;
+  } else if (speak && Date.now() - last > 2500) {
     const lines = dialogues[next][props.ru ? 1 : 0];
     phrase.value = lines[Math.floor(Math.random() * lines.length)];
     last = Date.now();
@@ -65,7 +71,10 @@ function interact() {
   taps++;
   react(taps % 7 === 0 ? "update" : "happy");
 }
-const event = (e: Event) => react((e as CustomEvent<State>).detail);
+const event = (e: Event) => {
+  const next = (e as CustomEvent<State>).detail;
+  react(next, true, next === "catalog" ? 6200 : 3600);
+};
 function wake() {
   activity = Date.now();
   if (state.value === "sleeping") react("wake");
@@ -118,6 +127,9 @@ onMounted(() => {
     }
     state.value = machine.tick(now);
     if (now > expire) phrase.value = "";
+    else if (state.value === "catalog" && now - catalogStarted >= 3000) {
+      phrase.value = dialogues.catalog[props.ru ? 1 : 0][1];
+    }
     if (options.value.motion && !reduced.value) {
       animationTick = (animationTick + 1) % 24;
       frame.value =
@@ -153,6 +165,17 @@ onUnmounted(() => {
     >
       <span class="boar-sprite" :style="{ backgroundPosition: sprite }" />
     </button>
+    <div
+      v-if="state === 'catalog' && options.mascot && options.motion && !reduced"
+      class="catalog-confetti"
+      aria-hidden="true"
+    >
+      <i
+        v-for="i in 18"
+        :key="i"
+        :style="{ '--piece': i, '--position': ((i * 37) % 97) + '%' }"
+      />
+    </div>
     <SpeechBubble
       v-if="options.mascot && options.speech && phrase"
       :phrase="phrase"

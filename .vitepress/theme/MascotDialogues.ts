@@ -37,6 +37,10 @@ export const dialogues = {
   ],
   root: [["Born to root."], ["Рождён получить root."]],
   update: [["I smell a new release."], ["Чую новый релиз."]],
+  catalog: [
+    ["We made it!", "I'm officially in the store!"],
+    ["У нас получилось!", "Я теперь в каталоге Flipper!"],
+  ],
   searching: [["We took a wrong turn."], ["Кажется, мы свернули не туда."]],
 };
 export type State = keyof typeof dialogues;
