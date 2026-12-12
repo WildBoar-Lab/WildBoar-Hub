@@ -80,12 +80,16 @@
     "icon": "/media/wildboar-link-network.png",
     "screens": [
       {
-        "label": "Wi-Fi Networks",
-        "src": "/media/wildboar-link-wifi-preview.png"
+        "label": "Home",
+        "src": "/media/wildboar-link-demo-home.png"
       },
       {
-        "label": "Network Tools",
-        "src": "/media/wildboar-link-tools-preview.png"
+        "label": "Wi-Fi Networks",
+        "src": "/media/wildboar-link-demo-wifi.png"
+      },
+      {
+        "label": "Bluetooth LE",
+        "src": "/media/wildboar-link-demo-ble.png"
       }
     ],
     "localVersion": "1.0.0-rc.1",

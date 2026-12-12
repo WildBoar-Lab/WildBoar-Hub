@@ -4,11 +4,14 @@ import { withBase } from "vitepress";
 import UsbInstall from "./UsbInstall.vue";
 import EspLinkInstall from "./EspLinkInstall.vue";
 import assets from "../../data/link-release.json";
+import projects from "../../data/projects.json";
 
 const props = defineProps<{ ru: boolean }>();
 const t = (en: string, ru: string) => (props.ru ? ru : en);
 const source = "https://github.com/WildBoar-Lab/WildBoar-Link";
 const version = assets.version;
+const screens =
+  projects.find((project) => project.id === "wildboar-link")?.screens ?? [];
 const download = (name: string) =>
   withBase(`/downloads/wildboar-link/${version}/${name}`);
 const firmware = ref("official");
@@ -64,26 +67,27 @@ const modules = [
 
   <section class="section">
     <h2>{{ t("On Flipper Zero", "На Flipper Zero") }}</h2>
+    <p>
+      {{
+        t(
+          "Captured on a Flipper Zero running a demo build with sample data.",
+          "Снято на Flipper Zero в демосборке с тестовыми данными.",
+        )
+      }}
+    </p>
     <div class="grid">
-      <article
-        v-for="[screen, label] in [
-          ['wifi', 'Wi-Fi Networks'],
-          ['tools', 'Network Tools'],
-        ]"
-        :key="screen"
-        class="panel"
-      >
-        <a :href="withBase('/media/wildboar-link-' + screen + '-preview.png')">
+      <article v-for="screen in screens" :key="screen.src" class="panel">
+        <a :href="withBase(screen.src)">
           <img
             class="screen"
-            :src="withBase('/media/wildboar-link-' + screen + '-preview.png')"
-            :alt="label + ' interface preview'"
+            :src="withBase(screen.src)"
+            :alt="screen.label + ' demo screenshot'"
             width="512"
             height="256"
             loading="lazy"
           />
         </a>
-        <h3>{{ label }}</h3>
+        <h3>{{ screen.label }}</h3>
       </article>
     </div>
   </section>
